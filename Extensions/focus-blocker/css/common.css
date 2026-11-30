@@ -1,0 +1,48 @@
+/* Colours and basics shared by every page of the extension. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f3ee;
+  --surface: #ffffff;
+  --ink: #1f1d1a;
+  --muted: #6b645b;
+  --line: #e3ddd3;
+  --accent: #8a5a2b;
+  --accent-ink: #ffffff;
+  --danger: #a33a2c;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513;
+    --surface: #201e1b;
+    --ink: #ece7df;
+    --muted: #a39b90;
+    --line: #34302b;
+    --accent: #c89a63;
+    --accent-ink: #1b140c;
+    --danger: #e0806f;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+}
+
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

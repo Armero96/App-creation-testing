@@ -1,0 +1,38 @@
+/* The quiet page shown instead of a blocked site. */
+html, body { height: 100%; }
+
+main {
+  min-height: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.5rem;
+}
+
+figure { margin: 0; }
+
+blockquote {
+  margin: 0;
+  font: 400 clamp(1.4rem, 3vw, 2rem)/1.45 var(--serif);
+  text-wrap: pretty;
+}
+
+figcaption {
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font: italic 1rem/1.4 var(--serif);
+}
+figcaption #quote-author::before { content: '— '; }
+figcaption #quote-source:not(:empty)::before { content: ', '; }
+
+.note {
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+#another { align-self: flex-start; font-size: 0.9rem; }

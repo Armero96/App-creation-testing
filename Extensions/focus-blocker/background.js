@@ -277,7 +277,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 chrome.alarms.onAlarm.addListener(() => refresh());
 chrome.storage.onChanged.addListener(() => refresh());
 chrome.runtime.onStartup.addListener(() => refresh());
-chrome.runtime.onInstalled.addListener(() => refresh());
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // On a fresh install, open the setup page so the user can build a block list.
+  if (reason === 'install') chrome.runtime.openOptionsPage();
+  refresh();
+});
 
 // Every time the worker starts: make sure the 1-minute safety tick exists.
 chrome.alarms.get(TICK_ALARM).then((alarm) => {

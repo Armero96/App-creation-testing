@@ -15,6 +15,12 @@
   <!-- Current state: idle, or locked with a countdown -->
   <section id="status" class="status"></section>
 
+  <!-- Daily limits: time left today (hidden when there are none) -->
+  <section id="limits" hidden>
+    <h2>Left today</h2>
+    <ul id="limit-list" class="limits"></ul>
+  </section>
+
   <!-- Step A: choose how long -->
   <section id="picker">
     <h2 id="picker-title">Block sites for…</h2>
@@ -45,7 +51,7 @@
   <p id="error" class="error" role="alert" hidden></p>
 
   <footer class="foot">
-    <button type="button" id="open-setup" class="link">Block list &amp; schedules</button>
+    <button type="button" id="open-setup" class="link">Block list, limits &amp; schedules</button>
   </footer>
 
   <script type="module" src="js/popup.js"></script>

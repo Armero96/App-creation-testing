@@ -5,6 +5,7 @@ A Chrome and Edge extension that blocks distracting sites while you work. Start 
 - **Strict lock:** a session can't be stopped or shortened once it starts. It can only be extended, up to 12 hours from now.
 - **Whole providers:** blocking `youtube.com` also blocks every subdomain. Presets also cover each service's video, image and short-link domains, so search results, short links and embedded players are blocked too.
 - **Schedules:** recurring time windows, such as weekdays 09:00–13:00. Overnight windows are supported.
+- **Daily limits:** a daily allowance for a site, such as 1 h of YouTube. Once it's used up, the site is blocked until midnight.
 - **No accounts, no servers:** everything stays in your browser.
 
 ## Install (developer mode)
@@ -29,12 +30,17 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 
 ## How to use
 
-1. **Setup page** (popup → *Block list & schedules*): add your own sites, tick preset services, and add schedules.
+1. **Setup page** (popup → *Block list, limits & schedules*): add your own sites, tick preset services, and add schedules.
 2. **Popup** (toolbar icon): pick a duration (25 min, 1 h, 2 h, 4 h, or type a custom time), press Start, then **Lock it in**.
 3. While locked:
    - The icon badge counts down.
    - You can add sites and presets, but you can't remove them.
    - Running schedules can't be edited or deleted.
+4. **Daily limits** (setup page): pick a preset or type a site, and set hours and minutes.
+   - Time counts while the site's tab is the visible tab of a window that isn't minimised, or while it plays sound. Several tabs of the same site count once.
+   - The popup shows the time left today. In the last 5 minutes on a site, the badge shows the minutes left in red.
+   - When the time is used up, the site shows the quote page until midnight.
+   - A new or lower limit applies straight away. A higher limit, or removing one, only applies from tomorrow.
 
 ## Project layout
 
@@ -47,6 +53,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 | `blocked.html`, `js/blocked.js` | The quote page shown instead of a blocked site |
 | `lib/providers.js` | Preset bundles and their domains |
 | `lib/schedule.js` | Schedule maths (which windows are running, when the next one starts) |
+| `lib/limits.js` | Daily limit maths (time used and left, when changes apply) |
 | `lib/domains.js`, `lib/format.js` | Small helpers for domains and times |
 | `data/quotes.json` | The Stoic quotes (public-domain translations) |
 | `tools/make-icons.ps1` | Redraws the icons in `icons/` |
@@ -78,6 +85,15 @@ Run through this in **both Chrome and Edge** after changes.
 - [ ] A schedule covering *now* shows "Running now", locks immediately, and can't be edited or deleted
 - [ ] An overnight schedule (22:00–02:00) shows the "next day" note and blocks after midnight
 
+**Daily limits**
+- [ ] A 2-minute limit on a site: after about 2 minutes of use it shows the quote page with the "daily limit" message (up to ~30 s late is normal)
+- [ ] Time counts while the site plays sound in a background tab, and stops when it's in a background tab without sound or in a minimised window
+- [ ] The popup's "Left today" counts down while the site is in use, and shows "Used up" afterwards
+- [ ] In the last 5 minutes, the badge shows the minutes left in red
+- [ ] Raising a limit shows "… from tomorrow"; Remove shows "Removed from tomorrow"; Keep current undoes either
+- [ ] Lowering a limit applies straight away
+- [ ] After midnight, the counts are back to zero and pending changes have been applied
+
 **Robustness**
 - [ ] Close and reopen the browser during a session: sites are still blocked and the end time is unchanged
 - [ ] A session ends on time even if the popup was never reopened
@@ -85,7 +101,8 @@ Run through this in **both Chrome and Edge** after changes.
 ## Known limits
 
 - **You can still disable or remove the extension** at `chrome://extensions`. Browsers don't let extensions prevent this. A true hard lock needs Windows Group Policy to force-install the extension.
-- **Changing the computer's clock** changes when sessions and schedules end.
+- **Changing the computer's clock** changes when sessions and schedules end, and when daily limits reset.
+- **Daily limits count per browser.** Chrome and Edge each keep their own count.
 - **Private windows** are only blocked if you allow the extension in Incognito/InPrivate (see Install).
 - **Domains are blocked as a whole.** A path inside a shared site can't be blocked on its own, so Prime Video pages on `amazon.com` aren't covered, only `primevideo.com`.
 

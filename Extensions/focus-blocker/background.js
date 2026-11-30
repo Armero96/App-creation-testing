@@ -14,6 +14,7 @@ import {
 const MAX_SESSION_MINUTES = 12 * 60; // guard against typos like 100 hours
 const MAX_SCHEDULES = 20;
 const MAX_LIMITS = 30;
+const LIMIT_WARNING_MS = 5 * 60_000; // badge warns in the last 5 minutes of a limit
 const TICK_ALARM = 'tick'; // runs every minute as a safety net
 const TRANSITION_ALARM = 'transition'; // fires exactly when a lock starts/ends
 const SUBRESOURCE_RULE_ID = 1; // blocks embeds, videos, images, scripts
@@ -128,8 +129,22 @@ async function redirectOpenTabs(domains) {
   }
 }
 
-/** Little countdown on the toolbar icon, e.g. "42m" or "3h". */
-async function updateBadge(info, now) {
+/**
+ * Little countdown on the toolbar icon, e.g. "42m" or "3h", while a lock is
+ * active. Otherwise, in the last minutes of a daily limit that's in use, the
+ * minutes left on that site, in red.
+ */
+async function updateBadge(info, now, limitInfo) {
+  const ending = limitInfo
+    .filter((l) => l.inUse && !l.exhausted && l.leftMs <= LIMIT_WARNING_MS)
+    .sort((a, b) => a.leftMs - b.leftMs)[0];
+  if (!info.locked && ending) {
+    const minutes = Math.ceil(ending.leftMs / 60_000);
+    await chrome.action.setBadgeBackgroundColor({ color: '#a33a2c' });
+    await chrome.action.setBadgeText({ text: `${minutes}m` });
+    await chrome.action.setTitle({ title: `Stoic Focus: ${minutes} min left on ${ending.name} today` });
+    return;
+  }
   if (!info.locked) {
     await chrome.action.setBadgeText({ text: '' });
     await chrome.action.setTitle({ title: 'Stoic Focus' });
@@ -218,7 +233,7 @@ async function doRefresh() {
   await chrome.storage.session.set({ tracking: { since: now, keys } });
   for (const l of limitInfo) l.inUse = keys.includes(l.key);
 
-  await updateBadge(info, now);
+  await updateBadge(info, now, limitInfo);
   await scheduleTransition(state, now, limitInfo);
 }
 

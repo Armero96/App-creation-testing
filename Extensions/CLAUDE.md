@@ -46,7 +46,7 @@ I test things **gradually as I use the extension**, rather than all at once. Whe
 
 Work through these **one at a time, in this order**. Each one gets a plan first.
 
-### 1. Daily limits (next)
+### 1. Daily limits (built, not yet tested)
 
 Give specific sites a **daily time allowance**, e.g. *1 hour of YouTube per day*. Once the day's time is used up, the site is blocked (quote page) until the next day.
 

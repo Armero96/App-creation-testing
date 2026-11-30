@@ -1,11 +1,12 @@
-// Popup: shows the current lock, lets you pick a duration, and asks for
-// confirmation before starting (or extending) a session.
+// Popup: shows the current lock and the time left on daily limits, lets you
+// pick a duration, and asks for confirmation before starting (or extending) a session.
 
 import { formatClock, formatRemaining, formatDuration } from '../lib/format.js';
 
 const $ = (id) => document.getElementById(id);
 let status = null; // latest answer from the background worker
 let selected = null; // minutes as a number, or 'custom'
+let loadedAt = 0; // when `status` arrived (for the daily-limit countdowns)
 
 /** Sends a message to background.js and throws its error message, if any. */
 async function send(msg) {
@@ -68,6 +69,37 @@ function renderStatus() {
   tick();
 }
 
+/** "Left today": each daily limit with its remaining time. */
+function renderLimits() {
+  $('limits').hidden = status.limits.length === 0;
+  const list = $('limit-list');
+  list.replaceChildren();
+  for (const l of status.limits) {
+    const li = document.createElement('li');
+    li.className = l.exhausted ? 'used-up' : l.inUse ? 'in-use' : '';
+    const name = document.createElement('span');
+    name.textContent = l.name;
+    const left = document.createElement('span');
+    left.className = 'left';
+    left.dataset.key = l.key; // lets tick() update it every second
+    li.append(name, left);
+    list.append(li);
+  }
+  tickLimits();
+}
+
+/** Time left on each limit; the one(s) in use count down while the popup is open. */
+function tickLimits() {
+  const elapsed = Date.now() - loadedAt;
+  for (const l of status?.limits ?? []) {
+    const el = document.querySelector(`.limits .left[data-key="${CSS.escape(l.key)}"]`);
+    if (!el) continue;
+    const left = l.inUse ? l.leftMs - elapsed : l.leftMs;
+    el.textContent = l.exhausted ? 'Used up' : left > 0 ? formatRemaining(left) : '0:00';
+    if (l.inUse && left <= 0 && !l.exhausted) load(); // ran out: get the new state
+  }
+}
+
 function line(text, className) {
   const p = document.createElement('p');
   p.textContent = text;
@@ -118,12 +150,14 @@ function renderPicker() {
 
 function render() {
   renderStatus();
+  renderLimits();
   renderPicker();
 }
 
 async function load() {
   try {
     status = await send({ type: 'getStatus' });
+    loadedAt = Date.now();
     render();
   } catch (err) {
     showError(err.message);
@@ -182,5 +216,8 @@ $('open-setup').addEventListener('click', () => {
   window.close();
 });
 
-setInterval(tick, 1000);
+setInterval(() => {
+  tick();
+  tickLimits();
+}, 1000);
 load();

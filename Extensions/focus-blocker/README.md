@@ -30,7 +30,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 
 ## How to use
 
-1. **Settings page** (popup → *Settings*): a menu on the left leads to *Block list* (your own sites and preset services), *Daily limits* and *Schedules*.
+1. **Settings page** (popup → *Settings*): a menu on the left leads to *Block list* (your own sites and preset services), *Daily limits*, *Schedules* and *Statistics*.
 2. **Popup** (toolbar icon): pick a duration (25 min, 1 h, 2 h, 4 h, or type a custom time), press Start, then **Lock it in**.
 3. While locked:
    - The icon badge counts down.
@@ -41,6 +41,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
    - The popup shows the time left today. In the last 5 minutes on a site, the badge shows the minutes left in red.
    - When the time is used up, the site shows the quote page until midnight.
    - A new or lower limit applies straight away. A higher limit, or removing one, only applies from tomorrow.
+5. **Statistics** (popup → *Stats*, or the settings menu): focus time per day and per week, and daily-limit use per site, for the last 7, 30 or 90 days. History is kept for 90 days. Hover over a bar to see its exact value.
 
 ## Project layout
 
@@ -54,6 +55,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 | `lib/providers.js` | Preset bundles and their domains |
 | `lib/schedule.js` | Schedule maths (which windows are running, when the next one starts) |
 | `lib/limits.js` | Daily limit maths (time used and left, when changes apply) |
+| `js/stats.js`, `lib/history.js` | Statistics page charts, and the history maths (90 days, weekly totals) |
 | `lib/domains.js`, `lib/format.js` | Small helpers for domains and times |
 | `data/quotes.json` | The Stoic quotes (public-domain translations) |
 | `tools/make-icons.ps1` | Redraws the icons in `icons/` |
@@ -93,6 +95,12 @@ Run through this in **both Chrome and Edge** after changes.
 - [ ] Raising a limit shows "… from tomorrow"; Remove shows "Removed from tomorrow"; Keep current undoes either
 - [ ] Lowering a limit applies straight away
 - [ ] After midnight, the counts are back to zero and pending changes have been applied
+
+**Statistics**
+- [ ] During a 5-minute session, today's focus bar grows (it updates about once a minute), and the popup's "This week" line matches
+- [ ] Time on a limited site shows on that site's chart, with the allowance line; a used-up day is red
+- [ ] The 7 / 30 / 90 days buttons change the charts; hovering over a bar shows the date and value
+- [ ] Popup → Stats opens the Statistics page, reusing an open settings tab
 
 **Robustness**
 - [ ] Close and reopen the browser during a session: sites are still blocked and the end time is unchanged

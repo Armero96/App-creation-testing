@@ -90,4 +90,5 @@ h2 {
 .warn { margin: 0 0 12px; color: var(--danger); font-size: 12px; }
 .error { margin: 0; color: var(--danger); font-size: 12px; }
 
-.foot { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.foot { display: flex; gap: 12px; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.foot .summary { flex: 1; color: var(--muted); font-size: 12px; } /* "This week: 6 h focused" */

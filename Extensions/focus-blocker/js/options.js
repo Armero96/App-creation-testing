@@ -5,6 +5,7 @@
 import { PRESET_GROUPS } from '../lib/providers.js';
 import { formatClock, formatDays, formatDuration, WEEK_ORDER, DAY_SHORT } from '../lib/format.js';
 import { isOvernight } from '../lib/schedule.js';
+import { renderStats } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 let status = null;
@@ -33,11 +34,17 @@ function el(tag, className, text) {
 // The part of the address after "#" (e.g. #limits) says which page to show.
 // Clicking a menu link changes it, and the browser fires "hashchange".
 
-const PAGES = ['blocklist', 'limits', 'schedules'];
+const PAGES = ['blocklist', 'limits', 'schedules', 'stats'];
+
+/** The page named in the address, or the first page if it's unknown. */
+function currentPage() {
+  const wanted = location.hash.slice(1);
+  return PAGES.includes(wanted) ? wanted : PAGES[0];
+}
 
 function showPage() {
-  const wanted = location.hash.slice(1);
-  const page = PAGES.includes(wanted) ? wanted : PAGES[0]; // unknown → first page
+  const page = currentPage();
+  if (page === 'stats') renderStats(); // statistics are only fetched when shown
   for (const name of PAGES) $('page-' + name).hidden = name !== page;
   for (const link of document.querySelectorAll('.menu a')) {
     if (link.hash === '#' + page) link.setAttribute('aria-current', 'page');
@@ -379,6 +386,7 @@ async function load() {
   try {
     status = await send({ type: 'getStatus' });
     render();
+    if (currentPage() === 'stats') renderStats(); // keep the charts up to date too
   } catch (err) {
     showError('domain-error', err.message);
   }

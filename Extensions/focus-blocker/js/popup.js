@@ -152,6 +152,7 @@ function render() {
   renderStatus();
   renderLimits();
   renderPicker();
+  $('week-summary').textContent = `This week: ${formatDuration(Math.round(status.weekFocusMs / 60_000))} focused`;
 }
 
 async function load() {
@@ -213,6 +214,19 @@ $('go').addEventListener('click', async () => {
 
 $('open-setup').addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
+  window.close();
+});
+
+// Opens the settings page on its Statistics page, reusing a settings tab if one is open.
+$('open-stats').addEventListener('click', async () => {
+  const base = chrome.runtime.getURL('options.html');
+  const tab = (await chrome.tabs.query({})).find((t) => t.url?.startsWith(base));
+  if (tab) {
+    await chrome.tabs.update(tab.id, { url: base + '#stats', active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url: base + '#stats' });
+  }
   window.close();
 });
 

@@ -63,7 +63,7 @@ What's decided:
 - **Warning:** no pop-ups. In the last 5 minutes, the toolbar badge shows the minutes left on that site.
 - **Focus locks:** while a lock blocks the site, no time is used (it can't be visited anyway).
 
-### 2. Focus statistics (next)
+### 2. Focus statistics (in progress: focus time and limit use built; blocked attempts and streak next)
 
 A **Statistics** page in the settings page's side menu, with simple bar charts. Its code goes in its own file (`js/stats.js`). The popup shows a one-line summary, e.g. "This week: 6 h 20 min focused".
 

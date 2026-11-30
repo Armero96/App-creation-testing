@@ -26,6 +26,7 @@
       <a href="#blocklist">Block list</a>
       <a href="#limits">Daily limits</a>
       <a href="#schedules">Schedules</a>
+      <a href="#stats">Statistics</a>
     </nav>
 
     <main>
@@ -109,6 +110,30 @@
             <p id="schedule-error" class="error" role="alert" hidden></p>
           </form>
         </section>
+      </div>
+
+      <!-- Page: Statistics (drawn by js/stats.js) -->
+      <div class="page" id="page-stats" hidden>
+        <div class="range" role="group" aria-label="Period">
+          <button type="button" data-days="7" aria-pressed="true">7 days</button>
+          <button type="button" data-days="30" aria-pressed="false">30 days</button>
+          <button type="button" data-days="90" aria-pressed="false">90 days</button>
+        </div>
+
+        <section class="card">
+          <h2>Focus time</h2>
+          <p class="hint">How long a focus session or schedule was blocking sites each day, while the browser was open.</p>
+          <div class="tiles" id="focus-tiles"></div>
+          <div id="focus-chart"></div>
+        </section>
+
+        <section class="card">
+          <h2>Daily limits</h2>
+          <p class="hint">Time spent on each limited site per day. The line on each bar is that day's allowance; red bars are days it was used up.</p>
+          <div id="limit-charts"></div>
+        </section>
+
+        <p class="hint" id="stats-since"></p>
       </div>
     </main>
   </div>

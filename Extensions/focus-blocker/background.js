@@ -8,8 +8,9 @@ import { normalizeDomain, hostMatches } from './lib/domains.js';
 import { activeWindows, nextBoundary, validateSchedule } from './lib/schedule.js';
 import {
   dayKey, nextMidnight, limitKey, keysForHost, applyPendingChanges,
-  changeLimit, scheduleRemoval, cancelPending, trackedSince, describeLimits,
+  changeLimit, scheduleRemoval, cancelPending, trackedSince, elapsedSince, describeLimits,
 } from './lib/limits.js';
+import { emptyEntry, pruneHistory, focusThisWeek } from './lib/history.js';
 
 const MAX_SESSION_MINUTES = 12 * 60; // guard against typos like 100 hours
 const MAX_SCHEDULES = 20;
@@ -28,7 +29,12 @@ const DEFAULTS = {
   sessionEndsAt: 0, // timestamp (ms) when the manual session ends
   limits: [], // daily limits, see lib/limits.js
   usage: { day: '', ms: {} }, // time used today per limit, see lib/limits.js
+  history: {}, // statistics, one entry per day, see lib/history.js
 };
+
+// Keys that doRefresh writes itself. Changes to them must not trigger
+// another refresh, or it would run in an endless loop.
+const SELF_WRITTEN = new Set(['usage', 'history']);
 
 function loadState() {
   return chrome.storage.local.get(DEFAULTS);
@@ -217,20 +223,39 @@ async function doRefresh() {
     state.usage = { day: today, ms };
     updates.usage = state.usage;
   }
-  if (Object.keys(updates).length) await chrome.storage.local.set(updates);
 
-  // 3. Block: the block list while a lock is active, plus limits that ran out.
+  // 3. Statistics: add focus time (if a lock was active since the last
+  // check) and copy today's limit use into today's history entry.
   const info = lockInfo(state, now);
   const limitInfo = describeLimits(state.limits, state.usage, null, now);
+  const history = pruneHistory(state.history, now);
+  const before = history[today] ?? emptyEntry();
+  const entry = { ...before };
+  if (tracking?.locked) entry.focusMs = (entry.focusMs ?? 0) + elapsedSince(tracking.since, now);
+  entry.limits = Object.fromEntries(
+    limitInfo.map((l) => [l.key, { usedMs: l.usedMs, minutes: l.minutes, usedUp: l.exhausted }]),
+  );
+  history[today] = entry;
+  const historyChanged =
+    JSON.stringify(entry) !== JSON.stringify(before) ||
+    Object.keys(history).length !== Object.keys(state.history).length; // old days removed
+  if (historyChanged) {
+    state.history = history;
+    updates.history = history;
+  }
+  if (Object.keys(updates).length) await chrome.storage.local.set(updates);
+
+  // 4. Block: the block list while a lock is active, plus limits that ran out.
   const limitDomains = limitInfo.filter((l) => l.exhausted).flatMap((l) => l.domains);
   const lockDomains = info.locked ? blockedDomains(state) : [];
   const domains = [...new Set([...lockDomains, ...limitDomains])].sort();
   await applyRules(domains);
   if (domains.length) await redirectOpenTabs(domains);
 
-  // 4. Remember which limited sites are in use from now on.
+  // 5. Remember which limited sites are in use, and whether a lock is
+  // active, from now on (the next check counts time from here).
   const keys = await keysInUse(state.limits, domains);
-  await chrome.storage.session.set({ tracking: { since: now, keys } });
+  await chrome.storage.session.set({ tracking: { since: now, keys, locked: info.locked } });
   for (const l of limitInfo) l.inUse = keys.includes(l.key);
 
   await updateBadge(info, now, limitInfo);
@@ -267,6 +292,7 @@ async function getStatus() {
     blockedCount: blockedDomains(state).length,
     lockDomains: blockedDomains(state), // what a lock blocks (lets the quote page say why)
     limits: describeLimits(state.limits, state.usage, tracking, now),
+    weekFocusMs: focusThisWeek(state.history, now), // for the popup's summary line
     maxSessionMinutes: MAX_SESSION_MINUTES,
   };
 }
@@ -287,6 +313,12 @@ const LOCKED = 'A focus lock is active. You can add to the block list, but not r
 
 const handlers = {
   getStatus,
+
+  // For the Statistics page: the whole history (at most 90 small entries).
+  getHistory: async () => {
+    const { history } = await loadState();
+    return { ok: true, now: Date.now(), history };
+  },
 
   startSession: ({ minutes }) =>
     mutate((state) => {
@@ -391,10 +423,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 // ---------------------------------------------------------------------------
 
 chrome.alarms.onAlarm.addListener(() => refresh());
-// Settings changed. ('usage' is skipped: refresh writes it itself, and
-// reacting to that would make it run in an endless loop.)
+// Settings changed (but not just the counts that refresh writes itself).
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && Object.keys(changes).some((k) => k !== 'usage')) refresh();
+  if (area === 'local' && Object.keys(changes).some((k) => !SELF_WRITTEN.has(k))) refresh();
 });
 // Tab changes start or stop the clock on limited sites.
 chrome.tabs.onActivated.addListener(() => refresh());

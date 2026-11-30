@@ -114,11 +114,16 @@ export function cancelPending(limits, key) {
   return limits.map((l) => (l.key === key ? { key, minutes: l.minutes } : l));
 }
 
+/** Milliseconds from `since` to `now`, counting only today and at most one step. */
+export function elapsedSince(since, now) {
+  const from = Math.max(since, startOfDay(now));
+  return Math.min(Math.max(0, now - from), MAX_COUNT_STEP);
+}
+
 /** Milliseconds of use since tracking last saved, counting only today. */
 export function trackedSince(tracking, now) {
   if (!tracking || tracking.keys.length === 0) return 0;
-  const from = Math.max(tracking.since, startOfDay(now));
-  return Math.min(Math.max(0, now - from), MAX_COUNT_STEP);
+  return elapsedSince(tracking.since, now);
 }
 
 /**

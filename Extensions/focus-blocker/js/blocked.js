@@ -56,7 +56,21 @@ async function updateNote() {
   }
 }
 
+/**
+ * Counts this visit as a blocked attempt for the statistics, unless:
+ * - the tab was switched here automatically when a lock started (those
+ *   addresses carry "&url=…", real attempts arrive without it), or
+ * - this is a reload of the quote page, or a visit via Back/Forward.
+ */
+function reportAttempt() {
+  if (!site || original) return;
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav && nav.type !== 'navigate') return; // 'reload' or 'back_forward'
+  chrome.runtime.sendMessage({ type: 'recordAttempt', site }).catch(() => {});
+}
+
 $('another').addEventListener('click', showQuote);
+reportAttempt();
 
 const res = await fetch(chrome.runtime.getURL('data/quotes.json'));
 quotes = (await res.json()).quotes;

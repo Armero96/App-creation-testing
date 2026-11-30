@@ -41,7 +41,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
    - The popup shows the time left today. In the last 5 minutes on a site, the badge shows the minutes left in red.
    - When the time is used up, the site shows the quote page until midnight.
    - A new or lower limit applies straight away. A higher limit, or removing one, only applies from tomorrow.
-5. **Statistics** (popup → *Stats*, or the settings menu): focus time per day and per week, and daily-limit use per site, for the last 7, 30 or 90 days. History is kept for 90 days. Hover over a bar to see its exact value.
+5. **Statistics** (popup → *Stats*, or the settings menu): focus time per day and per week, daily-limit use per site, and blocked attempts (with the most tempting sites), for the last 7, 30 or 90 days. History is kept for 90 days. Hover over a bar to see its exact value.
 
 ## Project layout
 
@@ -101,6 +101,8 @@ Run through this in **both Chrome and Edge** after changes.
 - [ ] Time on a limited site shows on that site's chart, with the allowance line; a used-up day is red
 - [ ] The 7 / 30 / 90 days buttons change the charts; hovering over a bar shows the date and value
 - [ ] Popup → Stats opens the Statistics page, reusing an open settings tab
+- [ ] Opening a blocked site adds 1 blocked attempt (youtube.com and youtu.be both count as YouTube)
+- [ ] Reloading the quote page, or tabs switched automatically when a lock starts, don't add attempts
 
 **Robustness**
 - [ ] Close and reopen the browser during a session: sites are still blocked and the end time is unchanged

@@ -10,7 +10,7 @@ import {
   dayKey, nextMidnight, limitKey, keysForHost, applyPendingChanges,
   changeLimit, scheduleRemoval, cancelPending, trackedSince, elapsedSince, describeLimits,
 } from './lib/limits.js';
-import { emptyEntry, pruneHistory, focusThisWeek } from './lib/history.js';
+import { emptyEntry, pruneHistory, focusThisWeek, attemptKey } from './lib/history.js';
 
 const MAX_SESSION_MINUTES = 12 * 60; // guard against typos like 100 hours
 const MAX_SCHEDULES = 20;
@@ -313,6 +313,21 @@ const LOCKED = 'A focus lock is active. You can add to the block list, but not r
 
 const handlers = {
   getStatus,
+
+  // The quote page reports that someone tried to open a blocked site.
+  recordAttempt: ({ site }) =>
+    serialized(async () => {
+      const domain = normalizeDomain(site);
+      if (!domain) return { ok: false, error: 'Unknown site.' };
+      const now = Date.now();
+      const today = dayKey(now);
+      const { history } = await loadState();
+      const entry = { ...emptyEntry(), ...history[today] };
+      const key = attemptKey(domain);
+      entry.blocked = { ...entry.blocked, [key]: (entry.blocked?.[key] ?? 0) + 1 };
+      await chrome.storage.local.set({ history: { ...history, [today]: entry } });
+      return { ok: true };
+    }),
 
   // For the Statistics page: the whole history (at most 90 small entries).
   getHistory: async () => {

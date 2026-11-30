@@ -6,15 +6,38 @@
 //     focusMs: 5400000,                  // time a lock was active (browser open)
 //     limits: { "provider:youtube":      // each daily limit that day
 //               { usedMs, minutes, usedUp } },
+//     blocked: { "provider:youtube": 3,  // attempts to open a blocked site
+//                "domain:example.com": 1 },  (same key style as limits)
 //   }
 
 import { dayKey } from './limits.js';
+import { providerForDomain } from './providers.js';
 
 export const HISTORY_DAYS = 90;
 
 /** An empty day. */
 export function emptyEntry() {
-  return { focusMs: 0, limits: {} };
+  return { focusMs: 0, limits: {}, blocked: {} };
+}
+
+/**
+ * The key a blocked attempt is counted under: the preset it belongs to (so
+ * youtube.com and youtu.be both count as YouTube), or the domain itself.
+ */
+export function attemptKey(domain) {
+  const provider = providerForDomain(domain);
+  return provider ? 'provider:' + provider.id : 'domain:' + domain;
+}
+
+/** Total attempts per key over some days, most first: [[key, count], ...] */
+export function attemptTotals(days) {
+  const totals = {};
+  for (const d of days) {
+    for (const [key, count] of Object.entries(d.entry?.blocked ?? {})) {
+      totals[key] = (totals[key] ?? 0) + count;
+    }
+  }
+  return Object.entries(totals).sort((a, b) => b[1] - a[1]);
 }
 
 /** Removes days older than HISTORY_DAYS (counting today). Returns a new object. */

@@ -28,6 +28,9 @@
 
 * { box-sizing: border-box; }
 
+/* "hidden" must always win, even over classes that set display: flex. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   background: var(--bg);

@@ -34,7 +34,8 @@ The first extension. Its `README.md` has install steps, the project layout, a te
 2. **Focus sessions (popup):** pick a duration (25 min, 1 h, 2 h, 4 h, or custom; at most 12 h), confirm with **Lock it in**. The toolbar badge counts down.
 3. **Schedules (setup page):** recurring windows, e.g. weekdays 09:00–13:00; overnight windows work.
 4. **Strict lock:** while a session or schedule is running, it can't be stopped or shortened, only extended. Sites and presets can be added but not removed; running schedules can't be edited or deleted.
-5. **Quote page:** blocked pages show a Stoic quote (from `data/quotes.json`, public-domain translations) with an "Another quote" button. Tabs already open on a blocked site switch to it when a lock starts. After the lock ends it offers "Continue to …".
+5. **Settings page layout:** a side menu (a row of tabs in narrow windows) with one page per feature: *Block list* (own sites + presets), *Daily limits*, *Schedules*. Each page has its own address (`options.html#limits`), so the popup can link straight to it. New features get their own menu entry.
+6. **Quote page:** blocked pages show a Stoic quote (from `data/quotes.json`, public-domain translations) with an "Another quote" button. Tabs already open on a blocked site switch to it when a lock starts. After the lock ends it offers "Continue to …".
 
 ### Testing approach
 
@@ -62,9 +63,20 @@ What's decided:
 - **Warning:** no pop-ups. In the last 5 minutes, the toolbar badge shows the minutes left on that site.
 - **Focus locks:** while a lock blocks the site, no time is used (it can't be visited anyway).
 
-### 2. Focus statistics (later)
+### 2. Focus statistics (next)
 
-E.g. total focus time this week, how often each site was blocked. Details to be decided.
+A **Statistics** page in the settings page's side menu, with simple bar charts. Its code goes in its own file (`js/stats.js`). The popup shows a one-line summary, e.g. "This week: 6 h 20 min focused".
+
+What's decided:
+
+- **History:** one entry per day, kept for **90 days**; older days are deleted automatically. Statistics start from the day this is built (nothing was recorded before).
+- **Focus time:** how long a lock (session or schedule) was active each day, while the browser was open. Shown per day, with weekly totals.
+- **Daily-limit use:** time spent on each limited site per day, against that day's allowance, and whether it was used up.
+- **Blocked attempts:** how often I tried to open a blocked site, and which sites. Tabs switched to the quote page automatically (when a lock starts) and reloads of the quote page don't count.
+- **Focus goal streak:** days in a row reaching a **daily focus goal**. The goal and the **days that count** (e.g. Mon–Fri) are set on the stats page. Days that don't count neither extend nor break the streak; today only breaks it once it's over. Shows the current and the best streak.
+- Range picker on the Statistics page: last 7, 30 or 90 days.
+- The popup's summary line links straight to it (`options.html#stats`).
+- Charts are plain HTML/CSS, no chart library.
 
 ### 3. Favourite quotes (later)
 

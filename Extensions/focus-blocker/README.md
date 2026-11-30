@@ -30,13 +30,13 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 
 ## How to use
 
-1. **Setup page** (popup → *Block list, limits & schedules*): add your own sites, tick preset services, and add schedules.
+1. **Settings page** (popup → *Settings*): a menu on the left leads to *Block list* (your own sites and preset services), *Daily limits* and *Schedules*.
 2. **Popup** (toolbar icon): pick a duration (25 min, 1 h, 2 h, 4 h, or type a custom time), press Start, then **Lock it in**.
 3. While locked:
    - The icon badge counts down.
    - You can add sites and presets, but you can't remove them.
    - Running schedules can't be edited or deleted.
-4. **Daily limits** (setup page): pick a preset or type a site, and set hours and minutes.
+4. **Daily limits** (settings page): pick a preset or type a site, and set hours and minutes.
    - Time counts while the site's tab is the visible tab of a window that isn't minimised, or while it plays sound. Several tabs of the same site count once.
    - The popup shows the time left today. In the last 5 minutes on a site, the badge shows the minutes left in red.
    - When the time is used up, the site shows the quote page until midnight.
@@ -49,7 +49,7 @@ After editing the code, click the **reload ↻** icon on the extension's card.
 | `manifest.json` | Describes the extension and its permissions to the browser |
 | `background.js` | The "brain": decides whether a lock is active, installs the blocking rules, enforces the lock |
 | `popup.html`, `js/popup.js` | Start or extend a session, see the countdown |
-| `options.html`, `js/options.js` | Setup page: sites, presets, schedules |
+| `options.html`, `js/options.js` | Settings page: side menu with block list (sites, presets), daily limits, schedules |
 | `blocked.html`, `js/blocked.js` | The quote page shown instead of a blocked site |
 | `lib/providers.js` | Preset bundles and their domains |
 | `lib/schedule.js` | Schedule maths (which windows are running, when the next one starts) |

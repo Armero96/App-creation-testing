@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stoic Focus – Setup</title>
+  <title>Stoic Focus – Settings</title>
   <link rel="icon" href="icons/icon32.png">
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/options.css">
@@ -13,88 +13,105 @@
     <img src="icons/icon48.png" alt="" width="40" height="40">
     <div>
       <h1>Stoic Focus</h1>
-      <p class="muted">Choose what to block, and when.</p>
+      <p class="muted">Choose what to block, how much, and when.</p>
     </div>
   </header>
 
   <p id="lock-banner" class="banner" hidden></p>
 
-  <main>
-    <!-- Your own sites -->
-    <section class="card">
-      <h2>Your sites</h2>
-      <p class="hint">Type a site such as <code>example.com</code>. All of its subdomains are blocked too.</p>
-      <form id="add-form" class="row">
-        <input id="domain-input" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Site to block">
-        <button class="primary" type="submit">Add</button>
-      </form>
-      <p id="domain-error" class="error" role="alert" hidden></p>
-      <ul id="domain-list" class="list"></ul>
-    </section>
+  <div class="layout">
+    <!-- Side menu. Each link shows one page below; the address (#limits etc.)
+         remembers which, so a reload and the back button work. -->
+    <nav class="menu" aria-label="Settings pages">
+      <a href="#blocklist">Block list</a>
+      <a href="#limits">Daily limits</a>
+      <a href="#schedules">Schedules</a>
+    </nav>
 
-    <!-- Ready-made bundles -->
-    <section class="card">
-      <h2>Preset bundles</h2>
-      <p class="hint">Each preset covers a service's main site plus the domains it uses for videos, images and short links, so search results and embeds are blocked too.</p>
-      <p id="preset-error" class="error" role="alert" hidden></p>
-      <div id="presets"></div>
-    </section>
+    <main>
+      <!-- Page: Block list (your sites + presets) -->
+      <div class="page" id="page-blocklist">
+        <!-- Your own sites -->
+        <section class="card">
+          <h2>Your sites</h2>
+          <p class="hint">Type a site such as <code>example.com</code>. All of its subdomains are blocked too.</p>
+          <form id="add-form" class="row">
+            <input id="domain-input" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Site to block">
+            <button class="primary" type="submit">Add</button>
+          </form>
+          <p id="domain-error" class="error" role="alert" hidden></p>
+          <ul id="domain-list" class="list"></ul>
+        </section>
 
-    <!-- Daily limits -->
-    <section class="card">
-      <h2>Daily limits</h2>
-      <p class="hint">Give a site a daily allowance. Time counts while its tab is showing, or while it plays sound. Once the time is used up, the site is blocked until midnight. A stricter limit applies straight away; a looser one (or removing it) only from tomorrow.</p>
-      <ul id="limit-list" class="list"></ul>
+        <!-- Ready-made bundles -->
+        <section class="card">
+          <h2>Preset bundles</h2>
+          <p class="hint">Each preset covers a service's main site plus the domains it uses for videos, images and short links, so search results and embeds are blocked too.</p>
+          <p id="preset-error" class="error" role="alert" hidden></p>
+          <div id="presets"></div>
+        </section>
+      </div>
 
-      <form id="limit-form" class="sub-form">
-        <h3>Add or change a limit</h3>
-        <div class="row">
-          <label class="field grow">
-            <span>Site</span>
-            <select id="l-target"></select>
-          </label>
-          <label class="field grow" id="l-domain-field" hidden>
-            <span>Address</span>
-            <input id="l-domain" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
-          </label>
-        </div>
-        <div class="row">
-          <label class="field"><span>Hours</span><input id="l-hours" type="number" min="0" max="23" value="1"></label>
-          <label class="field"><span>Minutes</span><input id="l-minutes" type="number" min="0" max="59" value="0"></label>
-          <button class="primary" type="submit">Save limit</button>
-        </div>
-        <p id="limit-error" class="error" role="alert" hidden></p>
-      </form>
-    </section>
+      <!-- Page: Daily limits -->
+      <div class="page" id="page-limits" hidden>
+        <section class="card">
+          <h2>Daily limits</h2>
+          <p class="hint">Give a site a daily allowance. Time counts while its tab is showing, or while it plays sound. Once the time is used up, the site is blocked until midnight. A stricter limit applies straight away; a looser one (or removing it) only from tomorrow.</p>
+          <ul id="limit-list" class="list"></ul>
 
-    <!-- Recurring schedules -->
-    <section class="card">
-      <h2>Schedules</h2>
-      <p class="hint">Sites are blocked automatically at these times. While a schedule is running, it can't be edited or deleted.</p>
-      <ul id="schedule-list" class="list"></ul>
+          <form id="limit-form" class="sub-form">
+            <h3>Add or change a limit</h3>
+            <div class="row">
+              <label class="field grow">
+                <span>Site: type an address, or pick a preset</span>
+                <select id="l-target"></select>
+              </label>
+              <label class="field grow" id="l-domain-field" hidden>
+                <span>Address</span>
+                <input id="l-domain" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
+              </label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Hours</span><input id="l-hours" type="number" min="0" max="23" value="1"></label>
+              <label class="field"><span>Minutes</span><input id="l-minutes" type="number" min="0" max="59" value="0"></label>
+              <button class="primary" type="submit">Save limit</button>
+            </div>
+            <p id="limit-error" class="error" role="alert" hidden></p>
+          </form>
+        </section>
+      </div>
 
-      <form id="schedule-form" class="schedule-form">
-        <h3 id="schedule-form-title">Add a schedule</h3>
-        <label class="field">
-          <span>Name (optional)</span>
-          <input id="s-label" type="text" maxlength="40" placeholder="Morning deep work">
-        </label>
-        <fieldset class="days" id="s-days">
-          <legend>Days</legend>
-        </fieldset>
-        <div class="row times">
-          <label class="field"><span>From</span><input id="s-start" type="time" value="09:00" required></label>
-          <label class="field"><span>To</span><input id="s-end" type="time" value="13:00" required></label>
-        </div>
-        <p class="hint" id="overnight-hint" hidden>Ends the next day (overnight).</p>
-        <div class="row">
-          <button class="primary" type="submit" id="s-save">Add schedule</button>
-          <button class="ghost" type="button" id="s-cancel" hidden>Cancel editing</button>
-        </div>
-        <p id="schedule-error" class="error" role="alert" hidden></p>
-      </form>
-    </section>
-  </main>
+      <!-- Page: Schedules -->
+      <div class="page" id="page-schedules" hidden>
+        <section class="card">
+          <h2>Schedules</h2>
+          <p class="hint">Sites are blocked automatically at these times. While a schedule is running, it can't be edited or deleted.</p>
+          <ul id="schedule-list" class="list"></ul>
+
+          <form id="schedule-form" class="schedule-form">
+            <h3 id="schedule-form-title">Add a schedule</h3>
+            <label class="field">
+              <span>Name (optional)</span>
+              <input id="s-label" type="text" maxlength="40" placeholder="Morning deep work">
+            </label>
+            <fieldset class="days" id="s-days">
+              <legend>Days</legend>
+            </fieldset>
+            <div class="row times">
+              <label class="field"><span>From</span><input id="s-start" type="time" value="09:00" required></label>
+              <label class="field"><span>To</span><input id="s-end" type="time" value="13:00" required></label>
+            </div>
+            <p class="hint" id="overnight-hint" hidden>Ends the next day (overnight).</p>
+            <div class="row">
+              <button class="primary" type="submit" id="s-save">Add schedule</button>
+              <button class="ghost" type="button" id="s-cancel" hidden>Cancel editing</button>
+            </div>
+            <p id="schedule-error" class="error" role="alert" hidden></p>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <script type="module" src="js/options.js"></script>
 </body>

@@ -1,4 +1,4 @@
-// Setup page. Every change is sent to background.js, which applies the lock
+// Settings page, with a side menu of pages. Every change is sent to background.js, which applies the lock
 // rules (during a lock you can add, but not remove). This page only draws
 // whatever the background reports back.
 
@@ -28,6 +28,25 @@ function el(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+// --- Side menu ------------------------------------------------------------
+// The part of the address after "#" (e.g. #limits) says which page to show.
+// Clicking a menu link changes it, and the browser fires "hashchange".
+
+const PAGES = ['blocklist', 'limits', 'schedules'];
+
+function showPage() {
+  const wanted = location.hash.slice(1);
+  const page = PAGES.includes(wanted) ? wanted : PAGES[0]; // unknown → first page
+  for (const name of PAGES) $('page-' + name).hidden = name !== page;
+  for (const link of document.querySelectorAll('.menu a')) {
+    if (link.hash === '#' + page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', showPage);
 
 // --- Lock banner ----------------------------------------------------------
 
@@ -121,21 +140,22 @@ function renderPresets() {
 
 // --- Daily limits ---------------------------------------------------------
 
-const OTHER_SITE = 'other'; // the "Another site…" choice in the Site menu
+const OTHER_SITE = 'other'; // the "Another site (type its address)" choice in the Site menu
 
-/** Fills the Site menu once: every preset, grouped, plus "Another site…". */
+/** Fills the Site menu once: "type an address" first (and chosen), then every preset, grouped. */
 function buildLimitTargets() {
   const select = $('l-target');
+  select.append(new Option('Another site (type its address)', OTHER_SITE, true, true));
   for (const group of PRESET_GROUPS) {
     const optgroup = document.createElement('optgroup');
     optgroup.label = group.name;
     for (const p of group.providers) optgroup.append(new Option(p.name, 'provider:' + p.id));
     select.append(optgroup);
   }
-  select.append(new Option('Another site…', OTHER_SITE));
+  updateDomainField(); // show the address box for the default choice
 }
 
-/** Shows the address box only when "Another site…" is chosen. */
+/** Shows the address box only when "Another site" is chosen. */
 function updateDomainField() {
   $('l-domain-field').hidden = $('l-target').value !== OTHER_SITE;
 }
@@ -364,6 +384,7 @@ async function load() {
   }
 }
 
+showPage();
 buildDayPicker();
 buildLimitTargets();
 resetForm();

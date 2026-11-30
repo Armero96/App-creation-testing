@@ -1,10 +1,28 @@
-/* Setup page: site list, preset bundles and schedules. */
+/* Settings page: side menu, block list, daily limits and schedules. */
 body { padding: 32px 20px 64px; }
 
-.page-head, main, .banner {
-  max-width: 760px;
+.page-head, .layout, .banner {
+  max-width: 940px;
   margin-left: auto;
   margin-right: auto;
+}
+
+/* Side menu on the left, the chosen page on the right */
+.layout { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: start; }
+.menu { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; }
+.menu a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.menu a:hover { background: var(--surface); }
+.menu a[aria-current='page'] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* Narrow window: the menu becomes a row of tabs above the page */
+@media (max-width: 640px) {
+  .layout { grid-template-columns: 1fr; }
+  .menu { flex-direction: row; flex-wrap: wrap; position: static; }
 }
 
 .page-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
@@ -15,7 +33,8 @@ h3 { margin: 0 0 10px; font-size: 14px; }
 .hint { margin: 0 0 14px; font-size: 13px; }
 code { font-size: 12px; }
 
-main { display: flex; flex-direction: column; gap: 18px; }
+main { min-width: 0; } /* lets long content shrink instead of widening the page */
+.page { display: flex; flex-direction: column; gap: 18px; }
 
 .card {
   padding: 20px;

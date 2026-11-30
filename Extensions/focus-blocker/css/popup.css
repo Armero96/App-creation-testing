@@ -1,0 +1,86 @@
+/* The small window that opens from the toolbar icon. */
+body {
+  width: 300px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Status card */
+.status {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.status p { margin: 0; }
+.status .big {
+  font: 600 26px/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+}
+.status .sub { color: var(--muted); font-size: 12px; }
+.status.locked { border-color: var(--accent); }
+
+/* Duration chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Custom boxes are always visible; dimmed until "Custom" is the chosen option. */
+.custom { display: flex; gap: 12px; margin-top: 10px; opacity: 0.6; }
+.custom.active { opacity: 1; }
+.custom.active input { border-color: var(--accent); }
+.custom input {
+  width: 56px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Buttons */
+.primary, .ghost {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.primary { border: 0; background: var(--accent); color: var(--accent-ink); }
+.ghost { border: 1px solid var(--line); background: transparent; color: var(--ink); }
+#start { width: 100%; margin-top: 12px; }
+
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+
+.confirm-text { margin: 0 0 4px; }
+.warn { margin: 0 0 12px; color: var(--danger); font-size: 12px; }
+.error { margin: 0; color: var(--danger); font-size: 12px; }
+
+.foot { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }

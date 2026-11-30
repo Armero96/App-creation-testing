@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stoic Focus – Setup</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/options.css">
+</head>
+<body>
+  <header class="page-head">
+    <img src="icons/icon48.png" alt="" width="40" height="40">
+    <div>
+      <h1>Stoic Focus</h1>
+      <p class="muted">Choose what to block, and when.</p>
+    </div>
+  </header>
+
+  <p id="lock-banner" class="banner" hidden></p>
+
+  <main>
+    <!-- Your own sites -->
+    <section class="card">
+      <h2>Your sites</h2>
+      <p class="hint">Type a site such as <code>example.com</code>. All of its subdomains are blocked too.</p>
+      <form id="add-form" class="row">
+        <input id="domain-input" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Site to block">
+        <button class="primary" type="submit">Add</button>
+      </form>
+      <p id="domain-error" class="error" role="alert" hidden></p>
+      <ul id="domain-list" class="list"></ul>
+    </section>
+
+    <!-- Ready-made bundles -->
+    <section class="card">
+      <h2>Preset bundles</h2>
+      <p class="hint">Each preset covers a service's main site plus the domains it uses for videos, images and short links, so search results and embeds are blocked too.</p>
+      <p id="preset-error" class="error" role="alert" hidden></p>
+      <div id="presets"></div>
+    </section>
+
+    <!-- Recurring schedules -->
+    <section class="card">
+      <h2>Schedules</h2>
+      <p class="hint">Sites are blocked automatically at these times. While a schedule is running, it can't be edited or deleted.</p>
+      <ul id="schedule-list" class="list"></ul>
+
+      <form id="schedule-form" class="schedule-form">
+        <h3 id="schedule-form-title">Add a schedule</h3>
+        <label class="field">
+          <span>Name (optional)</span>
+          <input id="s-label" type="text" maxlength="40" placeholder="Morning deep work">
+        </label>
+        <fieldset class="days" id="s-days">
+          <legend>Days</legend>
+        </fieldset>
+        <div class="row times">
+          <label class="field"><span>From</span><input id="s-start" type="time" value="09:00" required></label>
+          <label class="field"><span>To</span><input id="s-end" type="time" value="13:00" required></label>
+        </div>
+        <p class="hint" id="overnight-hint" hidden>Ends the next day (overnight).</p>
+        <div class="row">
+          <button class="primary" type="submit" id="s-save">Add schedule</button>
+          <button class="ghost" type="button" id="s-cancel" hidden>Cancel editing</button>
+        </div>
+        <p id="schedule-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="js/options.js"></script>
+</body>
+</html>

@@ -121,6 +121,28 @@
         </div>
 
         <section class="card">
+          <h2>Focus goal streak</h2>
+          <p class="hint">Days in a row reaching your daily focus goal. Only the days you pick count; other days neither extend nor break the streak. Today only breaks it once it's over.</p>
+          <div class="tiles" id="streak-tiles"></div>
+
+          <form id="streak-form" class="sub-form">
+            <h3>Goal</h3>
+            <div class="row">
+              <label class="field"><span>Hours</span><input id="g-hours" type="number" min="0" max="23" value="2"></label>
+              <label class="field"><span>Minutes</span><input id="g-minutes" type="number" min="0" max="59" value="0"></label>
+            </div>
+            <fieldset class="days" id="g-days">
+              <legend>Days that count</legend>
+            </fieldset>
+            <div class="row">
+              <button class="primary" type="submit">Save goal</button>
+              <span class="hint saved" id="streak-saved" hidden>Saved.</span>
+            </div>
+            <p id="streak-error" class="error" role="alert" hidden></p>
+          </form>
+        </section>
+
+        <section class="card">
           <h2>Focus time</h2>
           <p class="hint">How long a focus session or schedule was blocking sites each day, while the browser was open.</p>
           <div class="tiles" id="focus-tiles"></div>

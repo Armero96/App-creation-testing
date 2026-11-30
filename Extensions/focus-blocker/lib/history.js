@@ -88,6 +88,40 @@ export function focusThisWeek(history, now) {
   return focusBetween(history, startOfWeek(now), Infinity);
 }
 
+/**
+ * Focus goal streaks. A day "counts" if its weekday is in `streakDays`
+ * (0 = Sunday … 6 = Saturday). A counting day extends the streak when its
+ * focus time reaches the goal, and breaks it otherwise. Other days are
+ * skipped. Today never breaks the streak: it's still in progress.
+ * Returns { current, best } in days, plus today's progress.
+ */
+export function focusStreaks(history, now, goalMinutes, streakDays) {
+  const goalMs = goalMinutes * 60_000;
+  const first = firstRecordedDay(history);
+  const today = dayKey(now);
+  const countsOn = new Set(streakDays);
+  // Every day from the first recorded one up to today, oldest first.
+  const days = first ? lastDays(history, now, HISTORY_DAYS).filter((d) => d.key >= first) : [];
+
+  let run = 0;
+  let best = 0;
+  for (const d of days) {
+    if (!countsOn.has(d.date.getDay())) continue; // a day off: neither extends nor breaks
+    const reached = (d.entry?.focusMs ?? 0) >= goalMs;
+    if (reached) run += 1;
+    else if (d.key !== today) run = 0; // a missed day breaks it (today is still in progress)
+    best = Math.max(best, run);
+  }
+  const todayMs = history[today]?.focusMs ?? 0;
+  return {
+    current: run,
+    best,
+    todayMs,
+    todayCounts: countsOn.has(new Date(now).getDay()),
+    todayReached: todayMs >= goalMs,
+  };
+}
+
 /** The first day anything was recorded, or null. */
 export function firstRecordedDay(history) {
   const days = Object.keys(history).sort();

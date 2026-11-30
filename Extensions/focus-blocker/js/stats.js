@@ -2,13 +2,12 @@
 // history and draws number tiles and simple bar charts with plain HTML/CSS.
 
 import {
-  lastDays, startOfWeek, focusBetween, focusThisWeek, firstRecordedDay, attemptTotals,
+  lastDays, startOfWeek, focusBetween, focusThisWeek, firstRecordedDay, attemptTotals, focusStreaks,
 } from '../lib/history.js';
 import { limitTarget } from '../lib/limits.js';
-import { formatDuration } from '../lib/format.js';
+import { formatDuration, DAY_SHORT, WEEK_ORDER } from '../lib/format.js';
 
 const $ = (id) => document.getElementById(id);
-const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 let rangeDays = 7; // chosen period: 7, 30 or 90
 
 /** Small helper to create an element with a class and text. */
@@ -81,15 +80,71 @@ function barChart(bars, kind = TIME) {
   return chart;
 }
 
-function tile(label, ms) {
+/** A number tile. `value` is a time in ms, or ready-made text like "4 days". */
+function tile(label, value) {
   const t = el('div', 'tile');
-  t.append(el('span', 'label', label), el('span', 'value', fmt(ms)));
+  t.append(el('span', 'label', label), el('span', 'value', typeof value === 'number' ? fmt(value) : value));
   return t;
 }
 
+// --- Focus goal streak ----------------------------------------------------
+
+let goalFormFilled = false; // fill the form once, so a redraw can't undo typing
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function renderStreak(res) {
+  const s = focusStreaks(res.history, res.now, res.streakGoalMinutes, res.streakDays);
+  const goal = formatDuration(res.streakGoalMinutes);
+
+  const current = tile('Current streak', plural(s.current, 'day'));
+  const best = tile('Best streak', plural(s.best, 'day'));
+  best.append(el('span', 'detail', 'in the last 90 days'));
+  let todayText;
+  if (!s.todayCounts) todayText = 'Day off';
+  else if (s.todayReached) todayText = 'Goal reached ✓';
+  else todayText = `${fmt(s.todayMs)} of ${goal}`;
+  $('streak-tiles').replaceChildren(current, best, tile('Today', todayText));
+
+  if (!goalFormFilled) {
+    $('g-hours').value = Math.floor(res.streakGoalMinutes / 60);
+    $('g-minutes').value = res.streakGoalMinutes % 60;
+    for (const box of $('g-days').querySelectorAll('input')) {
+      box.checked = res.streakDays.includes(Number(box.value));
+    }
+    goalFormFilled = true;
+  }
+}
+
+/** Builds the Mon–Sun day buttons for "Days that count" once. */
+function buildGoalDays() {
+  for (const d of WEEK_ORDER) {
+    const label = el('label', 'day');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = String(d);
+    label.append(input, el('span', '', DAY_SHORT[d]));
+    $('g-days').append(label);
+  }
+}
+
+$('streak-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const goalMinutes = Number($('g-hours').value || 0) * 60 + Number($('g-minutes').value || 0);
+  const days = [...$('g-days').querySelectorAll('input:checked')].map((i) => Number(i.value));
+  const res = await chrome.runtime.sendMessage({ type: 'setStreakSettings', goalMinutes, days });
+  $('streak-error').textContent = res?.ok ? '' : res?.error || 'Something went wrong.';
+  $('streak-error').hidden = Boolean(res?.ok);
+  $('streak-saved').hidden = !res?.ok;
+  if (res?.ok) {
+    setTimeout(() => ($('streak-saved').hidden = true), 2000);
+    renderStats();
+  }
+});
+
 // --- Focus time -----------------------------------------------------------
 
-function renderFocus(history, now, days) {
+function renderFocus(history, now, days, goalMinutes, streakDays) {
   const thisWeek = startOfWeek(now);
   const lastWeek = new Date(thisWeek);
   lastWeek.setDate(lastWeek.getDate() - 7);
@@ -108,9 +163,11 @@ function renderFocus(history, now, days) {
     tile('Daily average', average),
   );
 
+  // On days that count for the streak, a line marks the daily goal.
   const bars = days.map((d) => {
     const value = d.entry?.focusMs ?? 0;
-    return { date: d.date, value, empty: !d.entry, tip: `${dayName(d.date)}: ${d.entry ? fmt(value) : 'no data'}` };
+    const cap = streakDays.includes(d.date.getDay()) ? goalMinutes * 60_000 : undefined;
+    return { date: d.date, value, cap, empty: !d.entry, tip: `${dayName(d.date)}: ${d.entry ? fmt(value) : 'no data'}` };
   });
   $('focus-chart').replaceChildren(barChart(bars));
 }
@@ -195,7 +252,8 @@ export async function renderStats() {
   const { history, now } = res;
   const days = lastDays(history, now, rangeDays);
 
-  renderFocus(history, now, days);
+  renderStreak(res);
+  renderFocus(history, now, days, res.streakGoalMinutes, res.streakDays);
   renderLimits(days);
   renderAttempts(days);
 
@@ -204,6 +262,8 @@ export async function renderStats() {
     ? `Statistics are kept for 90 days. Recording started on ${dayName(new Date(first + 'T12:00'))}.`
     : 'Nothing recorded yet. Statistics start as soon as a lock or a daily limit is active.';
 }
+
+buildGoalDays();
 
 // Period buttons: 7 / 30 / 90 days.
 for (const button of document.querySelectorAll('.range button')) {

@@ -63,7 +63,7 @@ What's decided:
 - **Warning:** no pop-ups. In the last 5 minutes, the toolbar badge shows the minutes left on that site.
 - **Focus locks:** while a lock blocks the site, no time is used (it can't be visited anyway).
 
-### 2. Focus statistics (in progress: focus time, limit use and blocked attempts built; streak next)
+### 2. Focus statistics (built, not yet tested)
 
 A **Statistics** page in the settings page's side menu, with simple bar charts. Its code goes in its own file (`js/stats.js`). The popup shows a one-line summary, e.g. "This week: 6 h 20 min focused".
 
@@ -73,7 +73,7 @@ What's decided:
 - **Focus time:** how long a lock (session or schedule) was active each day, while the browser was open. Shown per day, with weekly totals.
 - **Daily-limit use:** time spent on each limited site per day, against that day's allowance, and whether it was used up.
 - **Blocked attempts:** how often I tried to open a blocked site, and which sites. Tabs switched to the quote page automatically (when a lock starts) and reloads of the quote page don't count.
-- **Focus goal streak:** days in a row reaching a **daily focus goal**. The goal and the **days that count** (e.g. Mon–Fri) are set on the stats page. Days that don't count neither extend nor break the streak; today only breaks it once it's over. Shows the current and the best streak.
+- **Focus goal streak:** days in a row reaching a **daily focus goal**. The goal and the **days that count** (e.g. Mon–Fri) are set on the stats page. Days that don't count neither extend nor break the streak; today only breaks it once it's over. Shows the current and the best streak. A counting day with no data (browser not opened) breaks the streak. Defaults: 2 h goal, Mon–Fri. On the focus chart, a line marks the goal on counting days.
 - Range picker on the Statistics page: last 7, 30 or 90 days.
 - The popup's summary line links straight to it (`options.html#stats`).
 - Charts are plain HTML/CSS, no chart library.

@@ -30,11 +30,14 @@ const DEFAULTS = {
   limits: [], // daily limits, see lib/limits.js
   usage: { day: '', ms: {} }, // time used today per limit, see lib/limits.js
   history: {}, // statistics, one entry per day, see lib/history.js
+  streakGoalMinutes: 120, // daily focus goal for the streak
+  streakDays: [1, 2, 3, 4, 5], // weekdays that count for the streak (0 = Sunday)
 };
 
 // Keys that doRefresh writes itself. Changes to them must not trigger
 // another refresh, or it would run in an endless loop.
-const SELF_WRITTEN = new Set(['usage', 'history']);
+// (Streak settings are skipped too: they don't affect blocking.)
+const SELF_WRITTEN = new Set(['usage', 'history', 'streakGoalMinutes', 'streakDays']);
 
 function loadState() {
   return chrome.storage.local.get(DEFAULTS);
@@ -331,8 +334,22 @@ const handlers = {
 
   // For the Statistics page: the whole history (at most 90 small entries).
   getHistory: async () => {
-    const { history } = await loadState();
-    return { ok: true, now: Date.now(), history };
+    const { history, streakGoalMinutes, streakDays } = await loadState();
+    return { ok: true, now: Date.now(), history, streakGoalMinutes, streakDays };
+  },
+
+  // Focus goal streak settings (Statistics page). Just statistics, so they
+  // can be changed at any time, even during a lock.
+  setStreakSettings: async ({ goalMinutes, days }) => {
+    if (!Number.isInteger(goalMinutes) || goalMinutes < 1 || goalMinutes > 24 * 60 - 1) {
+      return { ok: false, error: 'The daily goal must be between 1 minute and 23 h 59 min.' };
+    }
+    const clean = [...new Set((days ?? []).map(Number))]
+      .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+      .sort();
+    if (clean.length === 0) return { ok: false, error: 'Pick at least one day that counts.' };
+    await chrome.storage.local.set({ streakGoalMinutes: goalMinutes, streakDays: clean });
+    return { ok: true };
   },
 
   startSession: ({ minutes }) =>

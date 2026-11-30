@@ -179,6 +179,10 @@ input[type='number'] { width: 80px; }
 .limit-chart h3 { margin-bottom: 6px; }
 .limit-chart h3 .meta { color: var(--muted); font-weight: 400; }
 
+/* Streak: a tile's smaller second line, and the "Saved." note */
+.tile .detail { display: block; color: var(--muted); font-size: 12px; }
+.saved { margin: 0; align-self: center; }
+
 /* "Most tempting sites": name, a bar in proportion to the top site, count */
 .top-title { margin-top: 18px; }
 .top-sites { margin: 0; padding: 0; list-style: none; }

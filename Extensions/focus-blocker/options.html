@@ -40,6 +40,33 @@
       <div id="presets"></div>
     </section>
 
+    <!-- Daily limits -->
+    <section class="card">
+      <h2>Daily limits</h2>
+      <p class="hint">Give a site a daily allowance. Time counts while its tab is showing, or while it plays sound. Once the time is used up, the site is blocked until midnight. A stricter limit applies straight away; a looser one (or removing it) only from tomorrow.</p>
+      <ul id="limit-list" class="list"></ul>
+
+      <form id="limit-form" class="sub-form">
+        <h3>Add or change a limit</h3>
+        <div class="row">
+          <label class="field grow">
+            <span>Site</span>
+            <select id="l-target"></select>
+          </label>
+          <label class="field grow" id="l-domain-field" hidden>
+            <span>Address</span>
+            <input id="l-domain" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="row">
+          <label class="field"><span>Hours</span><input id="l-hours" type="number" min="0" max="23" value="1"></label>
+          <label class="field"><span>Minutes</span><input id="l-minutes" type="number" min="0" max="59" value="0"></label>
+          <button class="primary" type="submit">Save limit</button>
+        </div>
+        <p id="limit-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
     <!-- Recurring schedules -->
     <section class="card">
       <h2>Schedules</h2>

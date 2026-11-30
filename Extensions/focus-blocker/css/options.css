@@ -34,7 +34,7 @@ main { display: flex; flex-direction: column; gap: 18px; }
 
 /* Inputs and buttons */
 .row { display: flex; gap: 8px; align-items: flex-end; }
-input[type='text'], input[type='time'] {
+input[type='text'], input[type='time'], input[type='number'], select {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -110,3 +110,9 @@ input[type='text'], input[type='time'] {
 .day input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .times { align-items: flex-start; }
 #overnight-hint { margin: -4px 0 0; }
+
+/* Daily limits form (reuses .field from the schedule form) */
+.sub-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.field.grow { flex: 1; }
+input[type='number'] { width: 80px; }
+.tag.reached { background: var(--danger); color: #fff; }

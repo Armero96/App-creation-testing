@@ -6,9 +6,14 @@
 import { providerDomains } from './lib/providers.js';
 import { normalizeDomain, hostMatches } from './lib/domains.js';
 import { activeWindows, nextBoundary, validateSchedule } from './lib/schedule.js';
+import {
+  dayKey, nextMidnight, limitKey, keysForHost, applyPendingChanges,
+  changeLimit, scheduleRemoval, cancelPending, trackedSince, describeLimits,
+} from './lib/limits.js';
 
 const MAX_SESSION_MINUTES = 12 * 60; // guard against typos like 100 hours
 const MAX_SCHEDULES = 20;
+const MAX_LIMITS = 30;
 const TICK_ALARM = 'tick'; // runs every minute as a safety net
 const TRANSITION_ALARM = 'transition'; // fires exactly when a lock starts/ends
 const SUBRESOURCE_RULE_ID = 1; // blocks embeds, videos, images, scripts
@@ -20,10 +25,20 @@ const DEFAULTS = {
   enabledProviders: [], // ids from lib/providers.js, e.g. "youtube"
   schedules: [], // see lib/schedule.js
   sessionEndsAt: 0, // timestamp (ms) when the manual session ends
+  limits: [], // daily limits, see lib/limits.js
+  usage: { day: '', ms: {} }, // time used today per limit, see lib/limits.js
 };
 
 function loadState() {
   return chrome.storage.local.get(DEFAULTS);
+}
+
+/**
+ * Which limited sites were in use, and since when. Kept in session storage,
+ * which the browser clears when it closes, so closed-browser time never counts.
+ */
+async function loadTracking() {
+  return (await chrome.storage.session.get({ tracking: null })).tracking;
 }
 
 /** All domains to block: the user's own list plus every enabled preset. */
@@ -89,18 +104,23 @@ async function applyRules(domains) {
   });
 }
 
+/** The host of a normal web page ("www.youtube.com"), or null for anything else. */
+function webHost(url) {
+  if (!url || !/^https?:/i.test(url)) return null;
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
 /** Rules only affect new page loads, so tabs already open on a blocked site are redirected too. */
 async function redirectOpenTabs(domains) {
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     const url = tab.pendingUrl || tab.url;
-    if (!url || !/^https?:/i.test(url)) continue;
-    let host;
-    try {
-      host = new URL(url).hostname;
-    } catch {
-      continue;
-    }
+    const host = webHost(url);
+    if (!host) continue;
     const domain = domains.find((d) => hostMatches(host, d));
     if (!domain) continue;
     const target = `${BLOCKED_PAGE}?site=${encodeURIComponent(domain)}&url=${encodeURIComponent(url)}`;
@@ -123,10 +143,34 @@ async function updateBadge(info, now) {
   await chrome.action.setTitle({ title: `Stoic Focus: blocking until ${until}` });
 }
 
-/** Sets an alarm for the next moment the lock could switch on or off. */
-async function scheduleTransition(state, now) {
+/**
+ * Limits whose site is in use right now: its tab is the visible tab of a
+ * window that isn't minimised, or it's playing sound. Blocked sites don't count.
+ */
+async function keysInUse(limits, blocked) {
+  if (limits.length === 0) return [];
+  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  const minimized = new Set(windows.filter((w) => w.state === 'minimized').map((w) => w.id));
+  const keys = new Set(); // a Set, so several tabs of one site count once
+  for (const tab of tabs) {
+    const visible = tab.active && !minimized.has(tab.windowId);
+    if (!visible && !tab.audible) continue;
+    const host = webHost(tab.url);
+    if (!host || blocked.some((d) => hostMatches(host, d))) continue;
+    for (const key of keysForHost(limits, host)) keys.add(key);
+  }
+  return [...keys];
+}
+
+/**
+ * Sets an alarm for the next moment something could change: a lock starting
+ * or ending, a limit in use running out, or midnight (when limits reset).
+ */
+async function scheduleTransition(state, now, limitInfo) {
   const candidates = [nextBoundary(state.schedules, now)];
   if (state.sessionEndsAt > now) candidates.push(state.sessionEndsAt);
+  if (state.limits.length) candidates.push(nextMidnight(now));
+  for (const l of limitInfo) if (l.inUse) candidates.push(now + l.leftMs);
   const times = candidates.filter((t) => t !== null);
   if (times.length === 0) {
     await chrome.alarms.clear(TRANSITION_ALARM);
@@ -136,14 +180,46 @@ async function scheduleTransition(state, now) {
 }
 
 async function doRefresh() {
-  const state = await loadState();
   const now = Date.now();
+  const state = await loadState();
+  const tracking = await loadTracking();
+  const updates = {};
+
+  // 1. A new day: apply pending loosenings and start counting from zero.
+  const today = dayKey(now);
+  if (state.usage.day !== today) {
+    state.limits = applyPendingChanges(state.limits, today);
+    state.usage = { day: today, ms: {} };
+    updates.limits = state.limits;
+    updates.usage = state.usage;
+  }
+
+  // 2. Add the time the limited sites were used since the last check.
+  const elapsed = trackedSince(tracking, now);
+  if (elapsed > 0) {
+    const ms = { ...state.usage.ms };
+    for (const key of tracking.keys) ms[key] = (ms[key] ?? 0) + elapsed;
+    state.usage = { day: today, ms };
+    updates.usage = state.usage;
+  }
+  if (Object.keys(updates).length) await chrome.storage.local.set(updates);
+
+  // 3. Block: the block list while a lock is active, plus limits that ran out.
   const info = lockInfo(state, now);
-  const domains = info.locked ? blockedDomains(state) : [];
+  const limitInfo = describeLimits(state.limits, state.usage, null, now);
+  const limitDomains = limitInfo.filter((l) => l.exhausted).flatMap((l) => l.domains);
+  const lockDomains = info.locked ? blockedDomains(state) : [];
+  const domains = [...new Set([...lockDomains, ...limitDomains])].sort();
   await applyRules(domains);
   if (domains.length) await redirectOpenTabs(domains);
+
+  // 4. Remember which limited sites are in use from now on.
+  const keys = await keysInUse(state.limits, domains);
+  await chrome.storage.session.set({ tracking: { since: now, keys } });
+  for (const l of limitInfo) l.inUse = keys.includes(l.key);
+
   await updateBadge(info, now);
-  await scheduleTransition(state, now);
+  await scheduleTransition(state, now, limitInfo);
 }
 
 // Run one task at a time so two events can't overwrite each other's changes.
@@ -164,6 +240,7 @@ function refresh() {
 
 async function getStatus() {
   const state = await loadState();
+  const tracking = await loadTracking();
   const now = Date.now();
   return {
     ok: true,
@@ -173,6 +250,8 @@ async function getStatus() {
     enabledProviders: state.enabledProviders,
     schedules: state.schedules,
     blockedCount: blockedDomains(state).length,
+    lockDomains: blockedDomains(state), // what a lock blocks (lets the quote page say why)
+    limits: describeLimits(state.limits, state.usage, tracking, now),
     maxSessionMinutes: MAX_SESSION_MINUTES,
   };
 }
@@ -180,6 +259,7 @@ async function getStatus() {
 /** Reads state, lets `change` modify it (or throw), saves it and re-applies the rules. */
 function mutate(change) {
   return serialized(async () => {
+    await doRefresh(); // first bring the day and today's counts up to date
     const state = await loadState();
     const info = lockInfo(state, Date.now());
     const updates = change(state, info);
@@ -259,7 +339,28 @@ const handlers = {
       }
       return { schedules: state.schedules.filter((s) => s.id !== id) };
     }),
+
+  // Daily limits. Stricter changes apply now; looser ones from tomorrow
+  // (the rules live in lib/limits.js). A focus lock doesn't change this.
+  setLimit: ({ target, minutes }) =>
+    mutate((state) => {
+      const key = limitKey(target);
+      const exists = state.limits.some((l) => l.key === key);
+      if (!exists && state.limits.length >= MAX_LIMITS) {
+        throw new Error(`You can have up to ${MAX_LIMITS} daily limits.`);
+      }
+      return { limits: changeLimit(state.limits, key, minutes, tomorrow()) };
+    }),
+
+  removeLimit: ({ key }) => mutate((state) => ({ limits: scheduleRemoval(state.limits, key, tomorrow()) })),
+
+  cancelLimitChange: ({ key }) => mutate((state) => ({ limits: cancelPending(state.limits, key) })),
 };
+
+/** Tomorrow's date, e.g. "2026-12-01". */
+function tomorrow() {
+  return dayKey(nextMidnight(Date.now()));
+}
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const handler = handlers[msg?.type];
@@ -275,7 +376,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 // ---------------------------------------------------------------------------
 
 chrome.alarms.onAlarm.addListener(() => refresh());
-chrome.storage.onChanged.addListener(() => refresh());
+// Settings changed. ('usage' is skipped: refresh writes it itself, and
+// reacting to that would make it run in an endless loop.)
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && Object.keys(changes).some((k) => k !== 'usage')) refresh();
+});
+// Tab changes start or stop the clock on limited sites.
+chrome.tabs.onActivated.addListener(() => refresh());
+chrome.tabs.onRemoved.addListener(() => refresh());
+chrome.tabs.onUpdated.addListener((_tabId, change) => {
+  if (change.url || 'audible' in change) refresh(); // new page, or sound started/stopped
+});
+chrome.windows.onFocusChanged.addListener(() => refresh()); // also fires when minimising
 chrome.runtime.onStartup.addListener(() => refresh());
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   // On a fresh install, open the setup page so the user can build a block list.

@@ -3,7 +3,7 @@
 // whatever the background reports back.
 
 import { PRESET_GROUPS } from '../lib/providers.js';
-import { formatClock, formatDays, WEEK_ORDER, DAY_SHORT } from '../lib/format.js';
+import { formatClock, formatDays, formatDuration, WEEK_ORDER, DAY_SHORT } from '../lib/format.js';
 import { isOvernight } from '../lib/schedule.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,6 +118,96 @@ function renderPresets() {
     container.append(box);
   }
 }
+
+// --- Daily limits ---------------------------------------------------------
+
+const OTHER_SITE = 'other'; // the "Another site…" choice in the Site menu
+
+/** Fills the Site menu once: every preset, grouped, plus "Another site…". */
+function buildLimitTargets() {
+  const select = $('l-target');
+  for (const group of PRESET_GROUPS) {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = group.name;
+    for (const p of group.providers) optgroup.append(new Option(p.name, 'provider:' + p.id));
+    select.append(optgroup);
+  }
+  select.append(new Option('Another site…', OTHER_SITE));
+}
+
+/** Shows the address box only when "Another site…" is chosen. */
+function updateDomainField() {
+  $('l-domain-field').hidden = $('l-target').value !== OTHER_SITE;
+}
+
+function renderLimits() {
+  const list = $('limit-list');
+  list.replaceChildren();
+  if (status.limits.length === 0) {
+    list.append(el('li', 'empty', 'No daily limits yet.'));
+    return;
+  }
+  for (const l of status.limits) {
+    const li = el('li');
+    const usedMin = Math.floor(l.usedMs / 60_000);
+    const info = el('span', 'grow');
+    info.append(l.name, el('span', 'meta', `${formatDuration(usedMin)} of ${formatDuration(l.minutes)} used today`));
+    li.append(info);
+
+    if (l.exhausted) li.append(el('span', 'tag reached', 'Used up until midnight'));
+    const pending = l.nextMinutes !== undefined;
+    if (pending) {
+      const text = l.nextMinutes === 0 ? 'Removed from tomorrow' : `${formatDuration(l.nextMinutes)} from tomorrow`;
+      li.append(el('span', 'tag off', text));
+    }
+
+    const change = el('button', 'small', 'Change');
+    change.type = 'button';
+    change.addEventListener('click', () => fillLimitForm(l));
+    li.append(change);
+
+    if (pending) {
+      // Undo a pending loosening: that's stricter, so it applies now.
+      const keep = el('button', 'small', 'Keep current');
+      keep.type = 'button';
+      keep.addEventListener('click', () => update({ type: 'cancelLimitChange', key: l.key }, 'limit-error'));
+      li.append(keep);
+    } else {
+      const remove = el('button', 'small', 'Remove');
+      remove.type = 'button';
+      remove.addEventListener('click', () => {
+        if (confirm(`Remove the daily limit for ${l.name}? It will stay in place until midnight.`)) {
+          update({ type: 'removeLimit', key: l.key }, 'limit-error');
+        }
+      });
+      li.append(remove);
+    }
+    list.append(li);
+  }
+}
+
+/** "Change" puts a limit's current values into the form. */
+function fillLimitForm(l) {
+  const isDomain = l.key.startsWith('domain:');
+  $('l-target').value = isDomain ? OTHER_SITE : l.key;
+  $('l-domain').value = isDomain ? l.name : '';
+  $('l-hours').value = Math.floor(l.minutes / 60);
+  $('l-minutes').value = l.minutes % 60;
+  updateDomainField();
+  $('limit-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+$('limit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const choice = $('l-target').value;
+  const target = choice === OTHER_SITE ? { domain: $('l-domain').value } : { key: choice };
+  const minutes = Number($('l-hours').value || 0) * 60 + Number($('l-minutes').value || 0);
+  if (await update({ type: 'setLimit', target, minutes }, 'limit-error')) {
+    $('l-domain').value = '';
+  }
+});
+
+$('l-target').addEventListener('change', updateDomainField);
 
 // --- Schedules ------------------------------------------------------------
 
@@ -247,6 +337,7 @@ function render() {
   renderBanner();
   renderDomains();
   renderPresets();
+  renderLimits();
   renderSchedules();
 }
 
@@ -274,6 +365,7 @@ async function load() {
 }
 
 buildDayPicker();
+buildLimitTargets();
 resetForm();
 load();
 // Stay in sync with the popup and with locks starting or ending.

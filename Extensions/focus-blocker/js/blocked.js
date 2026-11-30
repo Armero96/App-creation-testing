@@ -1,8 +1,8 @@
-// Shows a random Stoic quote and which site was blocked, and offers a way
-// back to the site once the focus lock has ended.
+// Shows a random Stoic quote and which site was blocked (by a focus lock or a
+// daily limit), and offers a way back to the site once it's no longer blocked.
 
 import { providerForDomain } from '../lib/providers.js';
-import { formatClock } from '../lib/format.js';
+import { formatClock, formatDuration } from '../lib/format.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -37,10 +37,15 @@ async function updateNote() {
   } catch {
     return;
   }
-  if (status?.locked) {
+  // Why is this site blocked: a focus lock, or a daily limit that ran out?
+  const limit = status?.limits?.find((l) => l.domains.includes(site));
+  if (status?.locked && status.lockDomains.includes(site)) {
     note.textContent = `${siteName} is blocked until ${formatClock(status.until)}.`;
+  } else if (limit?.exhausted) {
+    note.textContent =
+      `You've used today's ${formatDuration(limit.minutes)} on ${limit.name}. It opens again at midnight.`;
   } else {
-    note.replaceChildren('Your focus time is over. ');
+    note.replaceChildren(`${limit?.name || siteName} is no longer blocked. `);
     if (continueUrl) {
       const a = document.createElement('a');
       a.href = continueUrl;

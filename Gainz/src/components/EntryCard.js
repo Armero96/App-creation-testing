@@ -106,7 +106,7 @@ export default function EntryCard({
         <View key={set.id} style={styles.setBlock}>
           <View style={styles.setRow}>
             <Text style={[styles.setNumber, { color: colors.textSecondary }]}>{i + 1}</Text>
-            {showActual ? <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>Plan</Text> : null}
+            {showActual ? <Text numberOfLines={1} style={[styles.rowLabel, { color: colors.textSecondary }]}>Plan</Text> : null}
             <SetInputs kind={entry.kind} set={set} which="planned" onChange={(c) => onSetChange(set.id, c)} />
             <View style={{ flex: 1 }} />
             <IconButton icon="close" size={18} onPress={() => onRemoveSet(set.id)} />
@@ -114,7 +114,7 @@ export default function EntryCard({
           {showActual ? (
             <View style={styles.setRow}>
               <Text style={styles.setNumber} />
-              <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>Done</Text>
+              <Text numberOfLines={1} style={[styles.rowLabel, { color: colors.textSecondary }]}>Done</Text>
               <SetInputs
                 kind={entry.kind}
                 set={set}
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   setBlock: { gap: 6 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   setNumber: { width: 20, fontSize: 13, textAlign: 'center' },
-  rowLabel: { width: 32, fontSize: 12 },
+  rowLabel: { width: 40, fontSize: 12 },
   inputs: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', flexShrink: 1, rowGap: 6 },
   unit: { fontSize: 13, marginHorizontal: 4 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },

@@ -87,9 +87,9 @@ Every exercise has a **kind**, which decides what is recorded for each set:
 
 ## Screens
 
-A **bottom tab bar** with four tabs, plus a few screens that open on top of them. Tabs switch by **tapping only** (no swiping between tabs, so it doesn't clash with the week swipe and live-mode swipes); we may revisit this once the app is built.
+A **bottom tab bar** with four tabs, plus a few screens that open on top of them. Tabs switch by **tapping or swiping** left/right (instant switch, no slide animation — that would need an extra library). A **Settings gear** is in the top-right corner of every tab.
 
-1. **Plan (calendar):** a week view (swipe to change week) showing the training days on each date. Tap a date to see its days or add one. *Today* is highlighted.
+1. **Plan (calendar):** a week view (**arrows** to change week; weeks start on Monday, also in the date picker) showing the training days on each date. Tap a date to see its days or add one. *Today* is highlighted.
 2. **Templates:** list of saved templates; create, edit, delete, or apply one to a date.
 3. **Exercises:** the exercise library, with search and category filter. Add my own exercises here.
 4. **Stats:** see *Stats*.
@@ -105,6 +105,7 @@ Screens that open on top:
 ## Live training mode
 
 - Opens from a training day with **Start training**; sets the day to *in progress* and records the start time.
+- Set fields always show their units next to the boxes (e.g. `[10] × [40] kg`, `[30] min [0] s`).
 - Shows the current exercise big and clear, with its sets as rows: planned values on the left, fields for **actual values** on the right, pre-filled with the planned ones so that a set done as planned takes **one tap** to tick.
 - Ticking a set starts the **rest timer** (default 90 s, changeable in Settings and per exercise). It counts down on screen, with **+15 s / skip** buttons, and the phone **vibrates** when it ends.
 - Move between exercises by swiping or with next/previous buttons. Sets can be added during training.
@@ -116,6 +117,8 @@ Screens that open on top:
 
 - **Overview:** volume per week, training time per week, and sessions per week, as simple bar charts, for the last 4 / 12 / 52 weeks.
 - **Per exercise:** pick an exercise and see its evolution over time: volume per session and heaviest weight (Weights/Bodyweight), or duration and distance (Cardio/Duration).
+- Charts only go back to the week of the first finished session; data starts on the left and bars stay narrow. The 4/12/52-week buttons appear only when there's more history than 4 weeks.
+- **Body weight:** can be updated in Settings or during live training; each change is saved for that date (`body_weights` table) and shown as a dot-and-line chart in the overview.
 
 ## Design
 

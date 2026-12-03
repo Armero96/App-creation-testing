@@ -48,7 +48,7 @@ export async function exerciseUsageCount(db, id) {
     );
     return row.n;
   } catch {
-    return 0; // the training day / template tables don't exist yet (before Version 3)
+    return 0; // only if the tables are missing (shouldn't happen after Version 3)
   }
 }
 

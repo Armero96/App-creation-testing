@@ -4,8 +4,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, IconButton, SectionTitle, Tag } from '../../src/components/ui';
+import { Button, Card, Chip, IconButton, SectionTitle, Tag } from '../../src/components/ui';
 import { createDay, getDaysBetween, STATUS_LABELS } from '../../src/db/days';
+import { applyTemplate, listTemplates } from '../../src/db/templates';
 import { useTheme } from '../../src/theme';
 import {
   addDays,
@@ -25,6 +26,8 @@ export default function PlanScreen() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date())); // Monday
   const [selected, setSelected] = useState(todayKey()); // selected date
   const [days, setDays] = useState([]); // training days of this week
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templates, setTemplates] = useState([]);
 
   // Load this week's training days whenever the screen is shown or the week changes
   useFocusEffect(
@@ -57,6 +60,17 @@ export default function PlanScreen() {
 
   async function newDay() {
     const id = await createDay(db, selected);
+    router.push(`/day/${id}`);
+  }
+
+  async function toggleTemplates() {
+    if (!showTemplates) setTemplates(await listTemplates(db));
+    setShowTemplates(!showTemplates);
+  }
+
+  async function fromTemplate(templateId) {
+    const id = await applyTemplate(db, templateId, selected);
+    setShowTemplates(false);
     router.push(`/day/${id}`);
   }
 
@@ -137,6 +151,25 @@ export default function PlanScreen() {
         ))}
 
         <Button title="New training day" icon="add" onPress={newDay} />
+        <Button
+          title={showTemplates ? 'Hide templates' : 'From template'}
+          icon="bookmark-outline"
+          variant="secondary"
+          onPress={toggleTemplates}
+        />
+
+        {/* List of templates, shown after tapping "From template" */}
+        {showTemplates ? (
+          templates.length === 0 ? (
+            <Text style={{ color: colors.textSecondary }}>No templates yet. Make one in the Templates tab.</Text>
+          ) : (
+            <View style={styles.templateChips}>
+              {templates.map((t) => (
+                <Chip key={t.id} label={t.name} onPress={() => fromTemplate(t.id)} />
+              ))}
+            </View>
+          )
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -159,4 +192,5 @@ const styles = StyleSheet.create({
   list: { padding: 16, gap: 10, paddingBottom: 48 },
   dayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dayName: { fontSize: 16, fontWeight: '600' },
+  templateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

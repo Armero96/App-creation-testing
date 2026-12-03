@@ -9,7 +9,7 @@ import { PREMADE_EXERCISES } from '../data/exercises';
 import { applyTheme, getSettings } from './settings';
 
 export const DATABASE_NAME = 'gainz.db';
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 
 // Called once when the app opens, before any screen is shown (see app/_layout.js).
 export async function initDb(db) {
@@ -106,6 +106,36 @@ async function migrateDb(db) {
       );
     `);
     version = 2;
+  }
+
+  // Step 3 (Version 3): templates. Same shape as training days, without dates
+  // or actual values.
+  if (version === 2) {
+    await db.execAsync(`
+      CREATE TABLE templates (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL
+      );
+
+      CREATE TABLE template_exercises (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        template_id  INTEGER NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+        exercise_id  INTEGER NOT NULL REFERENCES exercises(id),
+        position     INTEGER NOT NULL,
+        rest_seconds INTEGER
+      );
+
+      CREATE TABLE template_sets (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id         INTEGER NOT NULL REFERENCES template_exercises(id) ON DELETE CASCADE,
+        position         INTEGER NOT NULL,
+        planned_reps     REAL,
+        planned_weight   REAL,
+        planned_duration REAL,
+        planned_distance REAL
+      );
+    `);
+    version = 3;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

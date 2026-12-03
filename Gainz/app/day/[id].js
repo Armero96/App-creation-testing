@@ -6,9 +6,10 @@ import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import EntryCard from '../../src/components/EntryCard';
 import { Button, Card, Field, NumField, SectionTitle, Tag } from '../../src/components/ui';
-import { deleteDay, getDay, STATUS_LABELS, updateDay } from '../../src/db/days';
+import { copyDay, deleteDay, getDay, STATUS_LABELS, updateDay } from '../../src/db/days';
 import { doneChanges } from '../../src/db/plans';
 import { DEFAULT_SETTINGS, getSettings } from '../../src/db/settings';
+import { saveDayAsTemplate } from '../../src/db/templates';
 import { usePlan } from '../../src/hooks/usePlan';
 import { useTheme } from '../../src/theme';
 import { formatDay } from '../../src/utils/dates';
@@ -40,6 +41,24 @@ export default function DayScreen() {
   async function changeDate() {
     const date = await pickDate(day.date);
     if (date) change({ date });
+  }
+
+  async function copyToDate() {
+    const date = await pickDate(day.date);
+    if (!date) return;
+    const newId = await copyDay(db, dayId, date);
+    Alert.alert('Copied', `Copied to ${formatDay(date)}.`, [
+      { text: 'Stay here', style: 'cancel' },
+      { text: 'Open copy', onPress: () => router.replace(`/day/${newId}`) },
+    ]);
+  }
+
+  async function saveAsTemplate() {
+    const templateId = await saveDayAsTemplate(db, dayId);
+    Alert.alert('Template saved', 'You can rename it in the Templates tab.', [
+      { text: 'OK', style: 'cancel' },
+      { text: 'Open template', onPress: () => router.push(`/template/${templateId}`) },
+    ]);
   }
 
   function confirmDelete() {
@@ -120,6 +139,8 @@ export default function DayScreen() {
 
       {/* Actions for the whole day */}
       <View style={styles.actions}>
+        <Button title="Copy to another date" icon="copy-outline" variant="secondary" onPress={copyToDate} />
+        <Button title="Save as template" icon="bookmark-outline" variant="secondary" onPress={saveAsTemplate} />
         <Button title="Delete training day" icon="trash-outline" variant="danger" onPress={confirmDelete} />
       </View>
     </ScrollView>

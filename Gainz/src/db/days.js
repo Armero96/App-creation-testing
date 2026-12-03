@@ -1,4 +1,5 @@
 // Database functions for training days.
+import { copyEntries } from './plans';
 
 export const STATUS_LABELS = { planned: 'Planned', in_progress: 'In progress', done: 'Done' };
 
@@ -33,6 +34,16 @@ export function updateDay(db, id, changes) {
     `UPDATE training_days SET ${columns.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
     [...columns.map((c) => changes[c]), id]
   );
+}
+
+// Copies a day (name, notes, exercises and planned sets) to another date.
+// The copy starts as 'planned'. Returns the new day's id.
+export async function copyDay(db, dayId, newDate) {
+  const day = await getDay(db, dayId);
+  const newId = await createDay(db, newDate, day.name);
+  await updateDay(db, newId, { notes: day.notes });
+  await copyEntries(db, 'day', dayId, 'day', newId);
+  return newId;
 }
 
 // Deletes a day; its exercises and sets go with it ("ON DELETE CASCADE")

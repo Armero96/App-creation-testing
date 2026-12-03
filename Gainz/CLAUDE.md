@@ -34,6 +34,7 @@ A **fitness tracker for my Android phone**. I can:
 - **GitHub Codespaces** (from the work computer): has Node, so I run installs and `npx expo start --tunnel` there. Workflow: I run `npx expo install …` in the Codespace and push → Claude pulls on the laptop and writes the code → I push, `git pull` in the Codespace, and test on my phone. Claude can't run commands in the Codespace; it tells me what to type.
 - **Expo login in Codespaces:** the browser login redirects to `localhost` and fails; I log in with a token/terminal method instead.
 - **Installing packages:** always `npx expo install <package>` from the `Gainz/` folder, then check for `npm error ERESOLVE`. If an install fails, `package.json` may list a package that isn't actually in `node_modules` (that happened with `@expo/vector-icons`; the cause was `react-dom`, now pinned to match `react`).
+- **"Cannot find native module …" in Expo Go** after adding a package: force-stop Expo Go on the phone (Settings → Apps → Expo Go → Force stop) and scan again. It fixed `ExpoSQLite`.
 - When starting a session, if it's unclear which computer I'm on, ask.
 
 ---

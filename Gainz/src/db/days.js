@@ -36,6 +36,19 @@ export function updateDay(db, id, changes) {
   );
 }
 
+// Live training starts: the day is 'in progress' and the start time is saved
+export function startDay(db, id) {
+  return updateDay(db, id, { status: 'in_progress', started_at: Date.now() });
+}
+
+// Live training ends: the day is 'done', and the training time is calculated
+export async function finishDay(db, id) {
+  const day = await getDay(db, id);
+  const now = Date.now();
+  const minutes = day.started_at ? Math.round((now - day.started_at) / 60000) : null;
+  return updateDay(db, id, { status: 'done', finished_at: now, duration_min: minutes });
+}
+
 // Copies a day (name, notes, exercises and planned sets) to another date.
 // The copy starts as 'planned'. Returns the new day's id.
 export async function copyDay(db, dayId, newDate) {

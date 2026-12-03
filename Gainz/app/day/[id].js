@@ -108,6 +108,16 @@ export default function DayScreen() {
         ) : null}
       </Card>
 
+      {/* Start or continue live training (not for days that are done) */}
+      {day.status !== 'done' ? (
+        <Button
+          title={day.status === 'in_progress' ? 'Continue training' : 'Start training'}
+          icon="play"
+          onPress={() => router.push(`/live/${dayId}`)}
+          disabled={plan.entries.length === 0}
+        />
+      ) : null}
+
       {/* Exercises */}
       <SectionTitle style={{ marginTop: 8 }}>Exercises</SectionTitle>
       {plan.entries.length === 0 ? (

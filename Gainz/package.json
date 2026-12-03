@@ -1,7 +1,7 @@
 {
   "name": "gainz",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "expo-router/entry",
   "dependencies": {
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",

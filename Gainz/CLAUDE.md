@@ -1,6 +1,6 @@
-# CLAUDE.md — Fitness tracker
+# CLAUDE.md — Gainz
 
-This file gives Claude the context for the Fitness tracker app. Read it fully before starting any task on it.
+This file gives Claude the context for **Gainz**, my fitness tracker app (working name; I may rename it later, so keep the name in one place in the code). Read it fully before starting any task on it.
 How I like to work (plan first, small steps, etc.) is in the **top-level `CLAUDE.md`** of this repository; those rules apply here too.
 This is my **first native app** and my first time using Expo: explain each new concept (React Native, components, Expo Router, SQLite…) briefly the first time it comes up, and tell me exactly what to do **on my computer** and **on my phone** at each step.
 
@@ -42,7 +42,7 @@ Every exercise has a **kind**, which decides what is recorded for each set:
 | Kind | Recorded per set | Examples |
 |---|---|---|
 | **Weights** | reps × weight (kg) | Bench press, deadlift, bicep curl |
-| **Bodyweight** | reps (optionally extra weight in kg) | Pull-ups, push-ups, sit-ups, burpees |
+| **Bodyweight** | reps, plus optional extra weight in kg (e.g. a weighted vest) | Pull-ups, push-ups, sit-ups, burpees |
 | **Cardio** | duration + distance (km) | Running, cycling, swimming |
 | **Duration** | duration only | Plank, yoga, badminton, tennis |
 
@@ -62,7 +62,7 @@ Every exercise has a **kind**, which decides what is recorded for each set:
 ## Calculations
 
 - **Volume** of a set = reps × weight. Only **done** sets count, using the **actual** values.
-  For Bodyweight exercises, volume counts the extra weight only (see *Open questions*).
+  For Bodyweight exercises, weight = **my body weight + any extra weight**. My body weight is set in Settings and is saved on each set when it's ticked, so changing it later doesn't change past stats.
 - **Training time** of a day = finish time − start time from live mode. It can be edited by hand, for days I log without using live mode.
 - **Sessions** = number of training days marked *done*.
 
@@ -76,7 +76,7 @@ A **bottom tab bar** with four tabs, plus a few screens that open on top of them
 2. **Templates:** list of saved templates; create, edit, delete, or apply one to a date.
 3. **Exercises:** the exercise library, with search and category filter. Add my own exercises here.
 4. **Stats:** see *Stats*.
-5. **Settings** (gear icon on the Plan tab): theme (light / dark / follow phone), default rest time, data backup.
+5. **Settings** (gear icon on the Plan tab): theme (light / dark / follow phone), my body weight (kg), default rest time, data backup.
 
 Screens that open on top:
 
@@ -89,7 +89,8 @@ Screens that open on top:
 - Shows the current exercise big and clear, with its sets as rows: planned values on the left, fields for **actual values** on the right, pre-filled with the planned ones so that a set done as planned takes **one tap** to tick.
 - Ticking a set starts the **rest timer** (default 90 s, changeable in Settings and per exercise). It counts down on screen, with **+15 s / skip** buttons, and the phone **vibrates** when it ends.
 - Move between exercises by swiping or with next/previous buttons. Sets can be added during training.
-- **Finish training** records the finish time and marks the day *done*. Leaving without finishing keeps it *in progress*, so I can come back.
+- If I leave the app during a rest, a **notification** tells me when the rest is over (it asks for notification permission the first time).
+- **Finish training** records the finish time and marks the day *done*. Done days can still be **edited** afterwards (e.g. to fix a wrong weight). Leaving without finishing keeps it *in progress*, so I can come back.
 - The screen should stay on during live mode.
 
 ## Stats
@@ -149,7 +150,4 @@ Each version is a small step that ends with something I can test on my phone.
 
 ## Open questions
 
-- **Bodyweight volume:** should a pull-up count my body weight (which would need my weight in Settings), only the extra weight, or should bodyweight exercises be tracked by total reps instead?
-- **Rest timer in the background:** if I leave the app during rest, should a notification tell me when rest is over? (Needs notification permission.)
-- **Editing past days:** can I edit a day after it's *done* (e.g. to fix a typo in the weight)? Suggested: yes.
-- **Folder name:** rename `Fitness tracker/` to `FitnessTracker/` (no space), to avoid problems with some tools?
+- None at the moment. Add new ones here as they come up.

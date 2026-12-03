@@ -11,7 +11,14 @@ export const DATABASE_NAME = 'gainz.db';
 const DATABASE_VERSION = 1;
 
 // Called once when the app opens, before any screen is shown (see app/_layout.js).
-export async function migrateDb(db) {
+export async function initDb(db) {
+  // Lets the database delete a day's exercises and sets together with the day.
+  // (SQLite needs this switched on each time the database is opened.)
+  await db.execAsync('PRAGMA foreign_keys = ON');
+  await migrateDb(db);
+}
+
+async function migrateDb(db) {
   const row = await db.getFirstAsync('PRAGMA user_version');
   let version = row.user_version;
 

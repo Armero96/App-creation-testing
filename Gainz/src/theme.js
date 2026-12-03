@@ -11,6 +11,8 @@ const light = {
   textSecondary: '#6B7480', // labels, hints, inactive icons
   skyBlue: '#87CEEB', // secondary highlights
   azure: '#007FFF', // what must stand out (main buttons, active tab, today)
+  onAzure: '#FFFFFF', // text drawn on top of azure
+  danger: '#D64545', // only for "delete" actions
 };
 
 const dark = {
@@ -21,13 +23,16 @@ const dark = {
   textSecondary: '#9AA3AD',
   skyBlue: '#6CB8D9',
   azure: '#3D9BFF',
+  onAzure: '#FFFFFF',
+  danger: '#F07070',
 };
 
 // A "hook" is a function that a screen calls to get live information.
-// This one returns the right colours for the phone's current mode,
-// and makes the screen redraw automatically when the mode changes.
+// This one returns the right colours for the current mode, and makes the screen
+// redraw automatically when the mode changes. The mode is the phone's setting,
+// unless it's overridden in Settings (see src/db/settings.js → applyTheme).
 export function useTheme() {
-  const scheme = useColorScheme(); // 'light' or 'dark', from the phone's settings
+  const scheme = useColorScheme(); // 'light' or 'dark'
   const isDark = scheme === 'dark';
   return { colors: isDark ? dark : light, isDark };
 }

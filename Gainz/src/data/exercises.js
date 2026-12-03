@@ -10,6 +10,14 @@ export const KINDS = {
   duration: 'Duration',
 };
 
+// One-line explanation of each kind, shown when creating an exercise.
+export const KIND_HINTS = {
+  weights: 'Each set records reps × weight (kg).',
+  bodyweight: 'Each set records reps, plus optional extra weight (kg). Your body weight counts towards volume.',
+  cardio: 'Records time and distance (km).',
+  duration: 'Records time only. Good for sports like badminton or tennis.',
+};
+
 export const CATEGORIES = [
   'Chest',
   'Back',

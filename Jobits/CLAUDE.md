@@ -4,6 +4,8 @@ This file gives Claude the context for the Jobits app. Read it fully before star
 It replaces `spec_page.md` (the original draft). If the two disagree, follow this file.
 How I like to work (plan first, small steps, etc.) is in the **top-level `CLAUDE.md`** of this repository; those rules apply here too.
 
+> **Native version:** Jobits is being rebuilt as a native Android app in `../JobitsNative/` (see its `CLAUDE.md`). The game rules and screens below are the reference for both versions.
+
 ---
 
 ## Project overview

@@ -10,6 +10,26 @@ export const KINDS = {
   duration: 'Duration',
 };
 
+// Which values each kind records per set (see the sets table in src/db/database.js).
+// For bodyweight exercises, 'weight' means the extra weight on top of my body weight.
+export const SET_FIELDS = {
+  weights: ['reps', 'weight'],
+  bodyweight: ['reps', 'weight'],
+  cardio: ['duration', 'distance'],
+  duration: ['duration'],
+};
+
+// Column headings above the set fields
+export const FIELD_LABELS = {
+  weights: { reps: 'Reps', weight: 'kg' },
+  bodyweight: { reps: 'Reps', weight: '+kg' },
+  cardio: { duration: 'Time', distance: 'km' },
+  duration: { duration: 'Time' },
+};
+
+// How many empty sets a new exercise gets when added to a day or template
+export const DEFAULT_SET_COUNT = { weights: 3, bodyweight: 3, cardio: 1, duration: 1 };
+
 // One-line explanation of each kind, shown when creating an exercise.
 export const KIND_HINTS = {
   weights: 'Each set records reps × weight (kg).',

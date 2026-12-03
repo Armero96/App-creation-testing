@@ -1,7 +1,8 @@
 // Tab layout: the bottom tab bar. Each <Tabs.Screen> matches a file in this folder
 // (index.js, templates.js, exercises.js, stats.js).
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
+import { IconButton } from '../../src/components/ui';
 import { useTheme } from '../../src/theme';
 
 // Small helper: returns a function that draws a tab's icon.
@@ -28,7 +29,17 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.textSecondary,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Plan', tabBarIcon: tabIcon('calendar') }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Plan',
+          tabBarIcon: tabIcon('calendar'),
+          // Gear button in the top-right corner, opens Settings
+          headerRight: () => (
+            <IconButton icon="settings-outline" onPress={() => router.push('/settings')} style={{ marginRight: 12 }} />
+          ),
+        }}
+      />
       <Tabs.Screen name="templates" options={{ title: 'Templates', tabBarIcon: tabIcon('copy') }} />
       <Tabs.Screen name="exercises" options={{ title: 'Exercises', tabBarIcon: tabIcon('barbell') }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: tabIcon('stats-chart') }} />

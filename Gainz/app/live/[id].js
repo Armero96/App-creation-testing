@@ -7,11 +7,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SetInputs } from '../../src/components/EntryCard';
-import { Button, Card, IconButton, Tag } from '../../src/components/ui';
+import { Button, Card, IconButton, NumField, Tag } from '../../src/components/ui';
 import { KINDS } from '../../src/data/exercises';
 import { finishDay, getDay, startDay } from '../../src/db/days';
 import { doneChanges } from '../../src/db/plans';
-import { DEFAULT_SETTINGS, getSettings } from '../../src/db/settings';
+import { DEFAULT_SETTINGS, getSettings, setBodyWeight } from '../../src/db/settings';
 import { usePlan } from '../../src/hooks/usePlan';
 import { useRestTimer } from '../../src/hooks/useRestTimer';
 import { setupNotifications } from '../../src/notifications';
@@ -80,6 +80,12 @@ export default function LiveScreen() {
     if (done) timer.start(entry.rest_seconds || settings.rest_seconds || 90);
   }
 
+  // New body weight: used for the sets ticked from now on, and saved to the history
+  function changeBodyWeight(kg) {
+    setSettings((s) => ({ ...s, body_weight: kg }));
+    setBodyWeight(db, kg);
+  }
+
   function confirmFinish() {
     Alert.alert('Finish training?', 'The day will be marked as done and the training time saved.', [
       { text: 'Not yet', style: 'cancel' },
@@ -143,7 +149,15 @@ export default function LiveScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: day.name || 'Training' }} />
 
-      <Text style={[styles.elapsed, { color: colors.textSecondary }]}>Training time {formatDuration(elapsed)}</Text>
+      {/* Top bar: elapsed time, and body weight (can be updated here; saved to the history) */}
+      <View style={styles.topBar}>
+        <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Training time {formatDuration(elapsed)}</Text>
+        <View style={styles.bodyWeight}>
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Body weight</Text>
+          <NumField value={settings.body_weight} onChange={changeBodyWeight} placeholder="kg" width={60} />
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>kg</Text>
+        </View>
+      </View>
 
       {plan.entries.length === 0 ? (
         <Text style={[styles.empty, { color: colors.textSecondary }]}>
@@ -198,7 +212,14 @@ export default function LiveScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  elapsed: { textAlign: 'center', fontSize: 13, paddingTop: 8 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  bodyWeight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   empty: { padding: 24, textAlign: 'center' },
   page: { padding: 16, gap: 8, paddingBottom: 32 },
   counter: { fontSize: 13 },

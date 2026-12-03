@@ -23,23 +23,17 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
         headerShadowVisible: false,
+        // Gear button in the top-right corner of every tab, opens Settings
+        headerRight: () => (
+          <IconButton icon="settings-outline" onPress={() => router.push('/settings')} style={{ marginRight: 12 }} />
+        ),
         // Tab bar at the bottom
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.azure,
         tabBarInactiveTintColor: colors.textSecondary,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Plan',
-          tabBarIcon: tabIcon('calendar'),
-          // Gear button in the top-right corner, opens Settings
-          headerRight: () => (
-            <IconButton icon="settings-outline" onPress={() => router.push('/settings')} style={{ marginRight: 12 }} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Plan', tabBarIcon: tabIcon('calendar') }} />
       <Tabs.Screen name="templates" options={{ title: 'Templates', tabBarIcon: tabIcon('copy') }} />
       <Tabs.Screen name="exercises" options={{ title: 'Exercises', tabBarIcon: tabIcon('barbell') }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: tabIcon('stats-chart') }} />

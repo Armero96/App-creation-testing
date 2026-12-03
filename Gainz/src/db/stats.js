@@ -11,10 +11,23 @@ const SET_WEIGHT = `(COALESCE(s.actual_weight, 0) +
 const SET_VOLUME = `CASE WHEN e.kind IN ('weights', 'bodyweight')
   THEN COALESCE(s.actual_reps, 0) * ${SET_WEIGHT} ELSE 0 END`;
 
-// Volume, training time and sessions per week, for the last `weeks` weeks.
-// Counts training days marked 'done'. Returns one row per week, oldest first:
+// How many weeks of history there are: from the week of the first finished
+// session up to this week (0 if nothing is finished yet).
+export async function weeksOfHistory(db) {
+  const row = await db.getFirstAsync("SELECT MIN(date) AS first FROM training_days WHERE status = 'done'");
+  if (!row?.first) return 0;
+  const days = Math.round((startOfWeek(new Date()) - startOfWeek(fromKey(row.first))) / 86400000);
+  return Math.max(1, Math.floor(days / 7) + 1);
+}
+
+// Volume, training time and sessions per week, for the last `weeks` weeks,
+// but never further back than the first finished session (so charts don't
+// start with a row of empty weeks). Counts training days marked 'done'.
+// Returns one row per week, oldest first:
 // [{ start: Date (Monday), volume, minutes, sessions }, ...]
-export async function weeklyStats(db, weeks) {
+export async function weeklyStats(db, maxWeeks) {
+  const weeks = Math.min(maxWeeks, await weeksOfHistory(db));
+  if (weeks === 0) return [];
   const firstMonday = addDays(startOfWeek(new Date()), -7 * (weeks - 1));
   const rows = await db.getAllAsync(
     `SELECT d.id, d.date, d.duration_min,
@@ -44,6 +57,12 @@ export async function weeklyStats(db, weeks) {
     week.sessions += 1;
   }
   return result;
+}
+
+// Body weight history: the last 30 recorded values, oldest first
+export async function bodyWeightHistory(db) {
+  const rows = await db.getAllAsync('SELECT date, kg FROM body_weights ORDER BY date DESC LIMIT 30');
+  return rows.reverse();
 }
 
 // Exercises that have at least one done set, for the "per exercise" picker

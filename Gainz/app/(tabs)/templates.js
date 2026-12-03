@@ -5,12 +5,14 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card } from '../../src/components/ui';
 import { createTemplate, listTemplates } from '../../src/db/templates';
+import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 
 export default function TemplatesScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
   const [templates, setTemplates] = useState([]);
+  const swipe = useTabSwipe(1); // swipe left/right to change tab
 
   useFocusEffect(
     useCallback(() => {
@@ -24,28 +26,30 @@ export default function TemplatesScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      {templates.length === 0 ? (
-        <Text style={{ color: colors.textSecondary }}>
-          No templates yet. Create one here, or use “Save as template” on a training day.
-        </Text>
-      ) : null}
-
-      {templates.map((t) => (
-        <Pressable key={t.id} onPress={() => router.push(`/template/${t.id}`)}>
-          <Card>
-            <Text style={[styles.name, { color: colors.text }]}>{t.name}</Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-              {t.exercise_count} exercise{t.exercise_count === 1 ? '' : 's'}
-            </Text>
-          </Card>
-        </Pressable>
-      ))}
-
-      <View style={{ marginTop: 8 }}>
-        <Button title="New template" icon="add" onPress={newTemplate} />
-      </View>
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: colors.background }} {...swipe}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {templates.length === 0 ? (
+          <Text style={{ color: colors.textSecondary }}>
+            No templates yet. Create one here, or use “Save as template” on a training day.
+          </Text>
+        ) : null}
+  
+        {templates.map((t) => (
+          <Pressable key={t.id} onPress={() => router.push(`/template/${t.id}`)}>
+            <Card>
+              <Text style={[styles.name, { color: colors.text }]}>{t.name}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                {t.exercise_count} exercise{t.exercise_count === 1 ? '' : 's'}
+              </Text>
+            </Card>
+          </Pressable>
+        ))}
+  
+        <View style={{ marginTop: 8 }}>
+          <Button title="New template" icon="add" onPress={newTemplate} />
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 

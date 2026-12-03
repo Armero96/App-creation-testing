@@ -1,12 +1,13 @@
-// Plan tab: a week view (swipe left/right to change week), and the training
+// Plan tab: a week view (arrows to change week), and the training
 // days of the selected date, with buttons to add a new one.
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, IconButton, SectionTitle, Tag } from '../../src/components/ui';
 import { createDay, getDaysBetween, STATUS_LABELS } from '../../src/db/days';
 import { applyTemplate, listTemplates } from '../../src/db/templates';
+import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 import {
   addDays,
@@ -47,16 +48,7 @@ export default function PlanScreen() {
     setSelected(todayKey());
   }
 
-  // Swipe detection: a mostly-horizontal drag of more than 40 points changes week
-  const swipe = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderRelease: (_, g) => {
-        if (g.dx < -40) changeWeek(1);
-        else if (g.dx > 40) changeWeek(-1);
-      },
-    })
-  ).current;
+  const swipe = useTabSwipe(0); // swiping switches tabs; weeks change with the arrows
 
   async function newDay() {
     const id = await createDay(db, selected);
@@ -79,7 +71,7 @@ export default function PlanScreen() {
   const weekDates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(weekStart, i));
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]} {...swipe.panHandlers}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]} {...swipe}>
       {/* Week header: arrows and date range */}
       <View style={styles.weekHeader}>
         <IconButton icon="chevron-back" onPress={() => changeWeek(-1)} />

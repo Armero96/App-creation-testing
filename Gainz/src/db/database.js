@@ -6,10 +6,11 @@
 // When the app opens, it runs only the steps the phone's database hasn't had yet,
 // so existing data is never lost.
 import { PREMADE_EXERCISES } from '../data/exercises';
+import { todayKey } from '../utils/dates';
 import { applyTheme, getSettings } from './settings';
 
 export const DATABASE_NAME = 'gainz.db';
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 
 // Called once when the app opens, before any screen is shown (see app/_layout.js).
 export async function initDb(db) {
@@ -136,6 +137,23 @@ async function migrateDb(db) {
       );
     `);
     version = 3;
+  }
+
+  // Step 4: body weight history (one value per date), for the stats.
+  // Starts with the body weight already set in Settings, if any.
+  if (version === 3) {
+    await db.execAsync(`
+      CREATE TABLE body_weights (
+        date TEXT PRIMARY KEY, -- 'YYYY-MM-DD'
+        kg   REAL NOT NULL
+      );
+    `);
+    await db.runAsync(
+      `INSERT INTO body_weights (date, kg)
+       SELECT ?, CAST(value AS REAL) FROM settings WHERE key = 'body_weight' AND value <> 'null'`,
+      todayKey()
+    );
+    version = 4;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

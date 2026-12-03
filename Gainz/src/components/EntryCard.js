@@ -2,38 +2,66 @@
 // Shows the planned values, and (for days that started) the actual values
 // with a tick box per set.
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { FIELD_LABELS, KINDS, SET_FIELDS } from '../data/exercises';
+import { KINDS } from '../data/exercises';
 import { useTheme } from '../theme';
 import { Button, Card, DurationField, IconButton, NumField, Tag } from './ui';
 
-// The input fields of one set, for the planned or actual values.
+// The input fields of one set, for the planned or actual values, with units
+// that stay visible next to the boxes:
+//   Weights     [10] × [40] kg
+//   Bodyweight  [8] reps + [5] kg
+//   Cardio      [30] min [0] s  [5] km
+//   Duration    [1] min [30] s
 // "which" is 'planned' or 'actual'.
 export function SetInputs({ kind, set, which, onChange, highlighted }) {
+  const { colors } = useTheme();
+  const unit = [styles.unit, { color: colors.textSecondary }];
+  const col = (field) => `${which}_${field}`;
+
+  // A number box for one field
+  const num = (field, width) => (
+    <NumField
+      value={set[col(field)]}
+      onChange={(v) => onChange({ [col(field)]: v })}
+      placeholder="0"
+      width={width}
+      integer={field === 'reps'}
+      highlighted={highlighted}
+    />
+  );
+  const duration = (
+    <DurationField
+      value={set[col('duration')]}
+      onChange={(v) => onChange({ [col('duration')]: v })}
+      highlighted={highlighted}
+    />
+  );
+
   return (
     <View style={styles.inputs}>
-      {SET_FIELDS[kind].map((field) => {
-        const column = `${which}_${field}`;
-        if (field === 'duration') {
-          return (
-            <DurationField
-              key={field}
-              value={set[column]}
-              onChange={(v) => onChange({ [column]: v })}
-              highlighted={highlighted}
-            />
-          );
-        }
-        return (
-          <NumField
-            key={field}
-            value={set[column]}
-            onChange={(v) => onChange({ [column]: v })}
-            placeholder={FIELD_LABELS[kind][field]}
-            integer={field === 'reps'}
-            highlighted={highlighted}
-          />
-        );
-      })}
+      {kind === 'weights' ? (
+        <>
+          {num('reps', 48)}
+          <Text style={unit}>×</Text>
+          {num('weight', 56)}
+          <Text style={unit}>kg</Text>
+        </>
+      ) : kind === 'bodyweight' ? (
+        <>
+          {num('reps', 48)}
+          <Text style={unit}>reps +</Text>
+          {num('weight', 48)}
+          <Text style={unit}>kg</Text>
+        </>
+      ) : kind === 'cardio' ? (
+        <>
+          {duration}
+          {num('distance', 52)}
+          <Text style={unit}>km</Text>
+        </>
+      ) : (
+        duration
+      )}
     </View>
   );
 }
@@ -53,7 +81,6 @@ export default function EntryCard({
   onRestChange, // (seconds)
 }) {
   const { colors } = useTheme();
-  const labels = FIELD_LABELS[entry.kind];
 
   function confirmRemove() {
     Alert.alert('Remove exercise?', `Remove “${entry.name}” and its sets?`, [
@@ -73,14 +100,6 @@ export default function EntryCard({
         <IconButton icon="chevron-up" onPress={() => onMove(-1)} disabled={isFirst} />
         <IconButton icon="chevron-down" onPress={() => onMove(1)} disabled={isLast} />
         <IconButton icon="trash-outline" onPress={confirmRemove} />
-      </View>
-
-      {/* Column headings */}
-      <View style={styles.setRow}>
-        <Text style={[styles.setNumber, { color: colors.textSecondary }]}>Set</Text>
-        <Text style={[styles.headings, { color: colors.textSecondary }]}>
-          {SET_FIELDS[entry.kind].map((f) => labels[f]).join('  ·  ')}
-        </Text>
       </View>
 
       {entry.sets.map((set, i) => (
@@ -138,12 +157,12 @@ const styles = StyleSheet.create({
   card: { gap: 10 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   name: { fontSize: 17, fontWeight: '600' },
-  headings: { fontSize: 12 },
   setBlock: { gap: 6 },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  setNumber: { width: 24, fontSize: 13, textAlign: 'center' },
-  rowLabel: { width: 34, fontSize: 12 },
-  inputs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  setNumber: { width: 20, fontSize: 13, textAlign: 'center' },
+  rowLabel: { width: 32, fontSize: 12 },
+  inputs: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', flexShrink: 1, rowGap: 6 },
+  unit: { fontSize: 13, marginHorizontal: 4 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   rest: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

@@ -187,11 +187,13 @@ export function DurationField({ value, onChange, highlighted }) {
     return (m || 0) * 60 + (s || 0);
   }
 
+  const unit = { color: colors.textSecondary, fontSize: 13, marginHorizontal: 4 };
   return (
     <View style={styles.row}>
-      <NumField value={min} onChange={(m) => onChange(combine(m, sec))} placeholder="min" width={52} integer highlighted={highlighted} />
-      <Text style={{ color: colors.textSecondary, marginHorizontal: 2 }}>:</Text>
-      <NumField value={sec} onChange={(s) => onChange(combine(min, s))} placeholder="s" width={44} integer highlighted={highlighted} />
+      <NumField value={min} onChange={(m) => onChange(combine(m, sec))} placeholder="0" width={44} integer highlighted={highlighted} />
+      <Text style={unit}>min</Text>
+      <NumField value={sec} onChange={(s) => onChange(combine(min, s))} placeholder="0" width={40} integer highlighted={highlighted} />
+      <Text style={unit}>s</Text>
     </View>
   );
 }

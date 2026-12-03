@@ -4,9 +4,16 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import BarChart from '../../src/components/BarChart';
+import BarChart, { LineChart } from '../../src/components/BarChart';
 import { Card, Chip, SectionTitle } from '../../src/components/ui';
-import { exerciseHistory, exercisesWithHistory, weeklyStats } from '../../src/db/stats';
+import {
+  bodyWeightHistory,
+  exerciseHistory,
+  exercisesWithHistory,
+  weeklyStats,
+  weeksOfHistory,
+} from '../../src/db/stats';
+import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 import { formatShort, fromKey } from '../../src/utils/dates';
 import { formatBig, formatDuration, formatMinutes, formatNumber } from '../../src/utils/format';
@@ -32,14 +39,19 @@ export default function StatsScreen() {
   const [view, setView] = useState('overview'); // 'overview' or 'exercise'
   const [weeks, setWeeks] = useState(12);
   const [weekly, setWeekly] = useState([]);
+  const [historyWeeks, setHistoryWeeks] = useState(0); // weeks since the first finished session
+  const [bodyWeights, setBodyWeights] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [exerciseId, setExerciseId] = useState(null);
   const [history, setHistory] = useState([]);
+  const swipe = useTabSwipe(3); // swipe left/right to change tab
 
   // Reload whenever the tab is shown or a choice changes
   useFocusEffect(
     useCallback(() => {
       weeklyStats(db, weeks).then(setWeekly);
+      weeksOfHistory(db).then(setHistoryWeeks);
+      bodyWeightHistory(db).then(setBodyWeights);
       exercisesWithHistory(db).then((list) => {
         setExercises(list);
         // Pick the first exercise if none is chosen yet
@@ -55,27 +67,64 @@ export default function StatsScreen() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <View style={styles.chips}>
-        <Chip label="Overview" selected={view === 'overview'} onPress={() => setView('overview')} />
-        <Chip label="Per exercise" selected={view === 'exercise'} onPress={() => setView('exercise')} />
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }} {...swipe}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.chips}>
+          <Chip label="Overview" selected={view === 'overview'} onPress={() => setView('overview')} />
+          <Chip label="Per exercise" selected={view === 'exercise'} onPress={() => setView('exercise')} />
+        </View>
 
-      {view === 'overview' ? (
-        <Overview weekly={weekly} weeks={weeks} setWeeks={setWeeks} />
-      ) : (
-        <PerExercise
-          exercises={exercises}
-          exerciseId={exerciseId}
-          setExerciseId={setExerciseId}
-          history={history}
-        />
-      )}
-    </ScrollView>
+        {view === 'overview' ? (
+          <Overview
+            weekly={weekly}
+            weeks={weeks}
+            setWeeks={setWeeks}
+            historyWeeks={historyWeeks}
+            bodyWeights={bodyWeights}
+          />
+        ) : (
+          <PerExercise
+            exercises={exercises}
+            exerciseId={exerciseId}
+            setExerciseId={setExerciseId}
+            history={history}
+          />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
-function Overview({ weekly, weeks, setWeeks }) {
+// Body weight over time (shown in the overview if anything was recorded)
+function BodyWeightChart({ bodyWeights }) {
+  if (bodyWeights.length === 0) return null;
+  return (
+    <>
+      <SectionTitle style={{ marginTop: 8 }}>Body weight (tap a dot)</SectionTitle>
+      <LineChart
+        title="Body weight"
+        data={bodyWeights.map((b) => ({ label: formatShort(fromKey(b.date)), value: b.kg }))}
+        formatValue={(v) => `${formatNumber(v)} kg`}
+      />
+    </>
+  );
+}
+
+function Overview({ weekly, weeks, setWeeks, historyWeeks, bodyWeights }) {
+  const { colors } = useTheme();
+
+  // Nothing finished yet: explain, and still show body weight if there is any
+  if (weekly.length === 0) {
+    return (
+      <>
+        <Text style={{ color: colors.textSecondary }}>
+          No finished training yet. Finish a training day and your stats will show up here.
+        </Text>
+        <BodyWeightChart bodyWeights={bodyWeights} />
+      </>
+    );
+  }
+
   const totals = weekly.reduce(
     (t, w) => ({ volume: t.volume + w.volume, minutes: t.minutes + w.minutes, sessions: t.sessions + w.sessions }),
     { volume: 0, minutes: 0, sessions: 0 }
@@ -84,11 +133,14 @@ function Overview({ weekly, weeks, setWeeks }) {
 
   return (
     <>
-      <View style={styles.chips}>
-        {RANGES.map((r) => (
-          <Chip key={r} label={`${r} weeks`} selected={weeks === r} onPress={() => setWeeks(r)} />
-        ))}
-      </View>
+      {/* Range buttons only make sense once there's more history than the shortest range */}
+      {historyWeeks > RANGES[0] ? (
+        <View style={styles.chips}>
+          {RANGES.filter((r, i) => i === 0 || historyWeeks > RANGES[i - 1]).map((r) => (
+            <Chip key={r} label={`${r} weeks`} selected={weeks === r} onPress={() => setWeeks(r)} />
+          ))}
+        </View>
+      ) : null}
 
       <View style={styles.tiles}>
         <StatTile label="Volume" value={`${formatBig(totals.volume)} kg`} />
@@ -112,6 +164,7 @@ function Overview({ weekly, weeks, setWeeks }) {
         data={weekly.map((w) => ({ label: label(w), value: w.sessions }))}
         formatValue={(v) => `${v} session${v === 1 ? '' : 's'}`}
       />
+      <BodyWeightChart bodyWeights={bodyWeights} />
     </>
   );
 }

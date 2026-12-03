@@ -1,5 +1,6 @@
 // Settings stored in the database: theme, body weight, default rest time.
 import { Appearance } from 'react-native';
+import { todayKey } from '../utils/dates';
 
 // Values used until I change them in Settings
 export const DEFAULT_SETTINGS = {
@@ -17,6 +18,16 @@ export async function getSettings(db) {
 
 export function setSetting(db, key, value) {
   return db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, JSON.stringify(value));
+}
+
+// Saves my body weight: as the current setting (used when ticking sets) and in
+// the history for today (shown in Stats). Changing it twice on the same day
+// keeps only the last value.
+export async function setBodyWeight(db, kg) {
+  await setSetting(db, 'body_weight', kg);
+  if (kg != null && kg > 0) {
+    await db.runAsync('INSERT OR REPLACE INTO body_weights (date, kg) VALUES (?, ?)', [todayKey(), kg]);
+  }
 }
 
 // Overrides the phone's light/dark mode inside the app ('auto' = follow the phone).

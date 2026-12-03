@@ -22,6 +22,7 @@ const TABLES = {
   templates: ['id', 'name'],
   template_exercises: ['id', 'template_id', 'exercise_id', 'position', 'rest_seconds'],
   template_sets: ['id', 'entry_id', 'position', 'planned_reps', 'planned_weight', 'planned_duration', 'planned_distance'],
+  body_weights: ['date', 'kg'],
 };
 
 // Order matters because of the links between tables:

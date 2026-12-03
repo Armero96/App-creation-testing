@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, NumField, SectionTitle } from '../src/components/ui';
 import { exportBackup, pickBackup, restoreBackup } from '../src/db/backup';
-import { applyTheme, getSettings, setSetting } from '../src/db/settings';
+import { applyTheme, getSettings, setBodyWeight, setSetting } from '../src/db/settings';
 import { useTheme } from '../src/theme';
 
 const THEMES = [
@@ -26,7 +26,8 @@ export default function SettingsScreen() {
 
   function change(key, value) {
     setSettings((s) => ({ ...s, [key]: value }));
-    setSetting(db, key, value);
+    if (key === 'body_weight') setBodyWeight(db, value); // also kept in the history
+    else setSetting(db, key, value);
     if (key === 'theme') applyTheme(value);
   }
 

@@ -22,7 +22,10 @@ A **fitness tracker for my Android phone**. I can:
 - **Storage:** on the phone only, with **SQLite** (`expo-sqlite`). No accounts, no cloud.
 - **Android only.** No need to test on iPhone or the web.
 - **Units:** metric only (kg, km, minutes/seconds).
-- **Libraries:** only Expo's own packages, plus **one charting library** for the stats (to be chosen and agreed at that step). Ask before adding anything else.
+- **Libraries:** only Expo's own packages and the ones listed here. Ask before adding anything else.
+  - Installed: `expo-router` (+ its helpers), `expo-sqlite`, `expo-system-ui`, `@expo/vector-icons` (Ionicons), `@react-native-community/datetimepicker`, `expo-keep-awake`, `expo-notifications`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, and `react-dom` (only to satisfy a dependency; pinned to the same version as `react`).
+  - **Charts: no library.** Bar charts are drawn with plain views (`src/components/BarChart.js`).
+- **Expo SDK 58.** Expo changes a lot between versions: check the docs for SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`) before using an Expo API.
 - **Testing during development:** Expo Go app on my phone, connected to `npx expo start` on the computer (use `--tunnel` if the network blocks the connection).
 - **Everyday use:** a standalone `.apk` built with **EAS Build** (free Expo account) and installed on my phone.
 - **Not hosted on GitHub Pages:** it's a native app, so it doesn't go on the website. The code still lives in this repository.
@@ -36,6 +39,15 @@ A **fitness tracker for my Android phone**. I can:
 - **Installing packages:** always `npx expo install <package>` from the `Gainz/` folder, then check for `npm error ERESOLVE`. If an install fails, `package.json` may list a package that isn't actually in `node_modules` (that happened with `@expo/vector-icons`; the cause was `react-dom`, now pinned to match `react`).
 - **"Cannot find native module …" in Expo Go** after adding a package: force-stop Expo Go on the phone (Settings → Apps → Expo Go → Force stop) and scan again. It fixed `ExpoSQLite`.
 - When starting a session, if it's unclear which computer I'm on, ask.
+
+### Code layout
+
+- `app/` — screens (Expo Router: each file is a screen). `(tabs)/` holds the four tabs; `day/[id].js`, `template/[id].js`, `live/[id].js`, `exercise-edit.js`, `pick-exercise.js`, `settings.js` open on top.
+- `src/db/` — all database code (`database.js` has the tables and **migrations**: when the data changes shape, add a new step and raise `DATABASE_VERSION`; never edit an old step).
+- `src/components/` — reusable pieces (`ui.js` buttons/fields/cards, `EntryCard.js`, `BarChart.js`…).
+- `src/hooks/` — `usePlan` (exercises and sets of a day/template), `useRestTimer`.
+- `src/data/exercises.js` — kinds, categories, pre-made exercises. `src/theme.js` — colours.
+- Days and templates share the same code (`src/db/plans.js`, with `type` = `'day'` or `'template'`).
 
 ---
 
@@ -69,6 +81,7 @@ Every exercise has a **kind**, which decides what is recorded for each set:
   For Bodyweight exercises, weight = **my body weight + any extra weight**. My body weight is set in Settings and is saved on each set when it's ticked, so changing it later doesn't change past stats.
 - **Training time** of a day = finish time − start time from live mode. It can be edited by hand, for days I log without using live mode.
 - **Sessions** = number of training days marked *done*.
+- If my **body weight isn't set** in Settings, bodyweight sets count it as 0 kg; Settings shows a reminder.
 
 ---
 
@@ -84,7 +97,9 @@ A **bottom tab bar** with four tabs, plus a few screens that open on top of them
 
 Screens that open on top:
 
-- **Training day editor:** name, date, notes; list of exercises with their planned sets; add exercise (from the library, or create a new one on the spot); remove or reorder exercises; add/remove sets. Buttons: **Start training**, **Copy to another date**, **Save as template**.
+- **Training day editor:** name, date, notes; list of exercises with their planned sets; add exercise (from the library, or create a new one on the spot); remove or reorder exercises (**up/down arrows**, no drag and drop); add/remove sets. Buttons: **Start training**, **Copy to another date**, **Save as template**. Once a day has started, each set also shows its actual values and a tick box.
+- **Templates:** applying a template to a date always **creates a new training day** (from the Plan tab's "From template" button, or "Use on a date" in the template). Saving a day as a template uses the day's name; rename it in the template editor.
+- **Exercise filter** (search + category) is **not remembered** after closing the app.
 - **Live training:** see below.
 
 ## Live training mode
@@ -118,6 +133,9 @@ Screens that open on top:
 | Secondary text | `#6B7480` | `#9AA3AD` |
 | Sky blue (secondary accent) | `#87CEEB` | `#6CB8D9` |
 | Azure (main accent) | `#007FFF` | `#3D9BFF` |
+| Danger (delete buttons only) | `#D64545` | `#F07070` |
+
+- **Charts:** one measure per chart, bars in sky blue with the selected bar in azure; tap a bar to see its value; only a few date labels underneath.
 
 ---
 
@@ -136,6 +154,8 @@ A short list of basics; more can be added later. Reference for names and descrip
 
 Each version is a small step that ends with something I can test on my phone.
 
+**Status (3 Dec 2026):** Versions 0–1b were built and tested step by step. Versions 1c–6 were then written in one go (one commit each) at my request, **not yet tested** on the phone; I'll test the whole app and list changes. The APK build (Version 6) still has to be run.
+
 - **Version 0 — Setup** *(home computer)*: install Node.js; create the Expo project (JavaScript, Expo Router); run it on my phone with Expo Go; first commit with a correct `.gitignore`.
   *Can be done anywhere:* install **Expo Go** on my phone from the Play Store and create a free **Expo account**.
 - **Version 1 — Basics:** tab bar with the four tabs (empty), theme file with light/dark mode, SQLite database set up, exercise library with the pre-made list, search, filter and creating my own exercises.
@@ -144,6 +164,7 @@ Each version is a small step that ends with something I can test on my phone.
 - **Version 4 — Live training:** live mode, actual values, rest timer with vibration, start/finish times.
 - **Version 5 — Stats:** overview and per-exercise charts.
 - **Version 6 — Install and backup:** build the APK with EAS and install it on my phone; export/import all data to a file.
+  Build: in `Gainz/`, run `npx eas-cli@latest build -p android --profile preview` (settings in `eas.json`; Android package id `com.armero96.gainz` in `app.json`). The rest-timer notification may only work in the installed app, not in Expo Go.
 
 ### Ideas for later (not now)
 

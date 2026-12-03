@@ -1,10 +1,11 @@
-// Settings screen: theme, body weight and default rest time.
+// Settings screen: theme, body weight, default rest time and backup.
 // Every change is saved straight away.
 import { Stack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, Chip, NumField, SectionTitle } from '../src/components/ui';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, Chip, NumField, SectionTitle } from '../src/components/ui';
+import { exportBackup, pickBackup, restoreBackup } from '../src/db/backup';
 import { applyTheme, getSettings, setSetting } from '../src/db/settings';
 import { useTheme } from '../src/theme';
 
@@ -27,6 +28,49 @@ export default function SettingsScreen() {
     setSettings((s) => ({ ...s, [key]: value }));
     setSetting(db, key, value);
     if (key === 'theme') applyTheme(value);
+  }
+
+  async function handleExport() {
+    try {
+      await exportBackup(db);
+    } catch (e) {
+      Alert.alert('Backup failed', String(e.message || e));
+    }
+  }
+
+  async function handleImport() {
+    let data;
+    try {
+      data = await pickBackup();
+    } catch (e) {
+      Alert.alert('Can’t restore', String(e.message || e));
+      return;
+    }
+    if (!data) return; // cancelled
+
+    const date = data.exportedAt ? data.exportedAt.slice(0, 10) : 'an unknown date';
+    Alert.alert(
+      'Replace all data?',
+      `Everything in the app will be replaced by the backup from ${date}. This can’t be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Replace',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await restoreBackup(db, data);
+              const restored = await getSettings(db);
+              setSettings(restored);
+              applyTheme(restored.theme);
+              Alert.alert('Restored', 'Your data has been restored from the backup.');
+            } catch (e) {
+              Alert.alert('Restore failed', `Nothing was changed. (${String(e.message || e)})`);
+            }
+          },
+        },
+      ]
+    );
   }
 
   if (!settings) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
@@ -76,6 +120,17 @@ export default function SettingsScreen() {
             <Text style={{ color: colors.text }}>seconds</Text>
           </View>
           <Text style={hint}>Default rest timer. Each exercise can have its own rest time too.</Text>
+        </Card>
+      </View>
+
+      <View>
+        <SectionTitle>Backup</SectionTitle>
+        <Card style={styles.card}>
+          <Text style={hint}>
+            Your data is only stored on this phone. Save a backup now and then (e.g. to Google Drive or email).
+          </Text>
+          <Button title="Save a backup" icon="share-outline" onPress={handleExport} />
+          <Button title="Restore from a backup" icon="download-outline" variant="secondary" onPress={handleImport} />
         </Card>
       </View>
     </ScrollView>

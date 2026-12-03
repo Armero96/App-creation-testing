@@ -31,6 +31,9 @@ A **fitness tracker for my Android phone**. I can:
 
 - **Work computer:** I **can't install Node.js** here. On this computer we only do things that don't need it: planning, writing this spec, preparing data (like the exercise list), and design decisions.
 - **Home computer:** where I install Node.js and do anything that needs to run the app (`npx`, `npm install`, `expo start`, builds).
+- **GitHub Codespaces** (from the work computer): has Node, so I run installs and `npx expo start --tunnel` there. Workflow: I run `npx expo install …` in the Codespace and push → Claude pulls on the laptop and writes the code → I push, `git pull` in the Codespace, and test on my phone. Claude can't run commands in the Codespace; it tells me what to type.
+- **Expo login in Codespaces:** the browser login redirects to `localhost` and fails; I log in with a token/terminal method instead.
+- **Installing packages:** always `npx expo install <package>` from the `Gainz/` folder, then check for `npm error ERESOLVE`. If an install fails, `package.json` may list a package that isn't actually in `node_modules` (that happened with `@expo/vector-icons`; the cause was `react-dom`, now pinned to match `react`).
 - When starting a session, if it's unclear which computer I'm on, ask.
 
 ---
@@ -70,7 +73,7 @@ Every exercise has a **kind**, which decides what is recorded for each set:
 
 ## Screens
 
-A **bottom tab bar** with four tabs, plus a few screens that open on top of them.
+A **bottom tab bar** with four tabs, plus a few screens that open on top of them. Tabs switch by **tapping only** (no swiping between tabs, so it doesn't clash with the week swipe and live-mode swipes); we may revisit this once the app is built.
 
 1. **Plan (calendar):** a week view (swipe to change week) showing the training days on each date. Tap a date to see its days or add one. *Today* is highlighted.
 2. **Templates:** list of saved templates; create, edit, delete, or apply one to a date.

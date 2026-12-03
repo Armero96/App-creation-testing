@@ -23,7 +23,7 @@ The plan is to use both side by side for a while, then retire the PWA: export a 
 - **Storage:** `expo-sqlite/kv-store`, a key–value store inside a SQLite database. It's used like `localStorage` (same keys, same JSON data as the PWA, e.g. `jobits.habits`), so the game logic moved over almost unchanged and PWA backups import directly.
 - **Android only.**
 - **Libraries:** only Expo's own packages and the ones listed here. Ask before adding anything else.
-  - Installed: `expo-sqlite`, `expo-font` (the Press Start 2P pixel font), `expo-notifications`, `expo-file-system`, `expo-sharing`, `expo-document-picker` (backups), `expo-splash-screen`, `expo-system-ui`, `expo-status-bar`, `react-native-safe-area-context`, and **`react-native-svg`** (draws the pixel art: the adventurer and all icons).
+  - Installed: `expo-sqlite`, `expo-font` (the Press Start 2P pixel font), `expo-notifications`, `expo-file-system` (backup files, and its file picker for Import), `expo-sharing` (Export), `expo-splash-screen`, `expo-system-ui`, `expo-status-bar`, `react-native-safe-area-context`, and **`react-native-svg`** (draws the pixel art: the adventurer and all icons).
   - **Swiping between screens has no library:** `Pager` in `src/App.js` uses React Native's own `PanResponder` and `Animated`.
 - **Testing during development:** Expo Go on my phone, connected to `npx expo start` in this folder (add `--tunnel` if the network blocks it). Notifications may not work in Expo Go; test them in the installed app.
 - **Everyday use:** a standalone `.apk` built with **EAS Build**: in `JobitsNative/`, run `npx eas-cli@latest build -p android --profile preview` (settings in `eas.json`; Android package id `com.armero96.jobits` in `app.json`). The first build asks to create the EAS project and links it in `app.json`.
@@ -51,7 +51,7 @@ The plan is to use both side by side for a while, then retire the PWA: export a 
 ## Differences from the PWA
 
 - **Storage** is the app's own SQLite storage (see *Tech stack*). Android's automatic backup (`allowBackup` in `app.json`) can include it in my Google account backup.
-- **Export** opens Android's share menu, to save the backup file to Google Drive, email it, etc. **Import** opens the phone's file picker. Both are in the ⋮ menu, as before. Backup files are the same format as the PWA's, both ways.
+- **Export** opens Android's share menu, to save the backup file to Google Drive, email it, etc. **Import** opens the phone's file picker (the one built into `expo-file-system`: in Expo Go, a separate picker's copy of the file can't be read). Both are in the ⋮ menu, as before. Backup files are the same format as the PWA's, both ways.
 - **Dropdowns became tap buttons:** in the quest form, *Repeat* and *Time of day* are rows of tappable choices (like the *Type* choice), easier to tap than a dropdown.
 - **No arrow keys** (phone only). Swiping and the bottom bar switch screens; while swiping, the screens follow the finger.
 - **The phone's Back button** closes the popup on top (built into native popups). With no popup open, it leaves the app.

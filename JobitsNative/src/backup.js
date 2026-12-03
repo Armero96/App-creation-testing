@@ -3,7 +3,6 @@
 // quests, ticks and completed days (level and ascension come from those),
 // notes and rewards. It's exactly the same format as the web version's
 // backups, so a file exported from the web version can be imported here.
-import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { data } from './data';
@@ -36,18 +35,33 @@ export async function exportBackup() {
 
 // Lets me choose a backup file and checks it.
 // Returns the backup, or null if the picker was closed without choosing.
-// Throws an error with a readable message if the file isn't a Jobits backup.
+// Throws an error with a readable message if the file can't be read or
+// isn't a Jobits backup.
 export async function pickBackup() {
-  const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-  if (result.canceled) return null;
+  // The file system's own picker: the file it hands back comes with
+  // permission to read it (a copy made by a separate picker may not)
+  const picked = await File.pickFileAsync();
+  if (picked.canceled) return null;
 
+  // Step 1: read the file's text. Kept apart from step 2, so a file that
+  // can't be read isn't wrongly reported as "not a backup".
+  let text;
+  try {
+    text = await picked.result.text();
+  } catch (error) {
+    throw new Error(`Couldn't read that file (${error.message}).`);
+  }
+
+  // Step 2: is it a Jobits backup?
   let backup;
   try {
-    backup = JSON.parse(await new File(result.assets[0].uri).text());
+    // Remove an invisible "byte order mark" some apps put at the start of text files
+    backup = JSON.parse(text.replace(/^﻿/, ''));
   } catch {
-    throw new Error("That file isn't a Jobits backup.");
+    throw new Error("That file isn't a Jobits backup (it isn't JSON).");
   }
-  if (!isValidBackup(backup)) throw new Error("That file isn't a Jobits backup.");
+  const problem = backupProblem(backup);
+  if (problem) throw new Error(`That file isn't a Jobits backup (${problem}).`);
   return backup;
 }
 
@@ -63,11 +77,12 @@ export function backupSummary(backup) {
 
 // Check the file really is a Jobits backup with the expected pieces,
 // so a wrong or damaged file can't break the app's data.
-function isValidBackup(backup) {
+// Returns null if all is well, otherwise a short description of the problem.
+function backupProblem(backup) {
   const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-  if (!isObject(backup) || backup.app !== 'jobits') return false;
-  if (!Array.isArray(backup.habits)) return false;
-  if (!isObject(backup.completions) || !isObject(backup.completedDays)) return false;
+  if (!isObject(backup) || backup.app !== 'jobits') return 'not made by Jobits';
+  if (!Array.isArray(backup.habits)) return 'no quest list';
+  if (!isObject(backup.completions) || !isObject(backup.completedDays)) return 'no ticks';
 
   // Every quest needs at least an id, a name, an exp value and a date
   const questsOk = backup.habits.every((habit) =>
@@ -96,5 +111,9 @@ function isValidBackup(backup) {
       (key) => backup.rewards[key] === undefined || Array.isArray(backup.rewards[key])
     )
   );
-  return questsOk && ticksOk && notesOk && rewardsOk;
+  if (!questsOk) return 'a quest is damaged';
+  if (!ticksOk) return 'the ticks are damaged';
+  if (!notesOk) return 'a note is damaged';
+  if (!rewardsOk) return 'the rewards are damaged';
+  return null;
 }

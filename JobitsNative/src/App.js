@@ -192,21 +192,34 @@ function Pager({ index, onChange, children }) {
   const latest = useRef({ index, width, onChange });
   latest.current = { index, width, onChange };
 
+  // Where the screens are sliding to (so the same slide isn't started twice)
+  const target = useRef(null);
+
   function slideTo(i) {
+    const toValue = -i * latest.current.width;
+    target.current = toValue;
+    // useNativeDriver: the phone runs the slide itself, so it stays smooth
+    // even while the app is busy redrawing the screens
     Animated.timing(position, {
-      toValue: -i * latest.current.width,
-      duration: 300,
+      toValue,
+      duration: 250,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
   }
 
-  // Slide whenever the screen changes (swipe or bottom bar)
-  useEffect(() => slideTo(index), [index, width]);
+  // Slide whenever the screen changes (bottom bar). After a swipe the slide
+  // has already started (see below), so don't restart it.
+  useEffect(() => {
+    if (target.current !== -index * width) slideTo(index);
+  }, [index, width]);
 
   const responder = useRef(PanResponder.create({
     // Only react to clearly sideways drags, so scrolling up/down still works
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+    onPanResponderGrant: () => {
+      target.current = null; // the finger is in control now
+    },
     onPanResponderMove: (_, g) => {
       const { index: i, width: w } = latest.current;
       // At the first / last screen, resist being pulled further
@@ -220,10 +233,14 @@ function Pager({ index, onChange, children }) {
       if (g.dx < -SWIPE_MIN_DISTANCE || g.vx < -0.5) next = i + 1;
       else if (g.dx > SWIPE_MIN_DISTANCE || g.vx > 0.5) next = i - 1;
       next = Math.max(0, Math.min(count - 1, next));
+      // Start the slide first, then tell the app (which redraws the screens).
+      // The other way round, the screens freeze mid-swipe during the redraw.
+      slideTo(next);
       if (next !== i) latest.current.onChange(next);
-      else slideTo(i); // not far enough: slide back
     },
     onPanResponderTerminate: () => slideTo(latest.current.index),
+    // Don't let a scrolling list take over halfway through a sideways swipe
+    onPanResponderTerminationRequest: () => false,
   })).current;
 
   return (

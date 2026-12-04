@@ -6,11 +6,11 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated, AppState, Easing, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet,
-  useWindowDimensions, View,
+  AppState, Keyboard, Pressable, ScrollView, StyleSheet, View,
 } from 'react-native';
+import PagerView from 'react-native-pager-view';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PixelIcon } from './components/Pixel';
 import { Txt } from './components/ui';
@@ -73,7 +73,7 @@ export default function App() {
 }
 
 function Jobits() {
-  useStoreVersion(); // redraw everything whenever the data changes
+  const version = useStoreVersion(); // changes whenever the data changes (redraws everything)
   const insets = useSafeAreaInsets();
   const [screen, setScreen] = useState(MAIN_SCREEN);
 
@@ -128,22 +128,28 @@ function Jobits() {
 
   const popup = ui.popup; // a reward popup opened by the game itself
 
+  // The four screens. They're only rebuilt when the data changes, not when
+  // you switch screens or open a popup: rebuilding them all is slow, and it
+  // delayed the bottom bar's update after a swipe.
+  const pages = useMemo(() => [
+    <NotesScreen key="notes" onEditNote={(note) => setNoteForm({ note })} />,
+    <TodayScreen
+      key="today"
+      levelUp={ui.levelUp}
+      onOpenCalendar={() => setCalendarOpen(true)}
+      onOpenStats={() => setStatsOpen(true)}
+      onAddQuest={() => setQuestForm({ habit: null })}
+      onGoToRewards={() => showScreen(REWARDS_SCREEN)}
+    />,
+    <QuestsScreen key="quests" onEdit={(habit) => setQuestForm({ habit })} onOpenMenu={() => setMenuOpen(true)} />,
+    <RewardsScreen key="rewards" onOpenGoalForm={(edit) => setGoalForm({ edit, suggestion: null })} />,
+  ], [version]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <StatusBar style="light" />
 
-      <Pager index={screen} onChange={showScreen}>
-        <NotesScreen onEditNote={(note) => setNoteForm({ note })} />
-        <TodayScreen
-          levelUp={ui.levelUp}
-          onOpenCalendar={() => setCalendarOpen(true)}
-          onOpenStats={() => setStatsOpen(true)}
-          onAddQuest={() => setQuestForm({ habit: null })}
-          onGoToRewards={() => showScreen(REWARDS_SCREEN)}
-        />
-        <QuestsScreen onEdit={(habit) => setQuestForm({ habit })} onOpenMenu={() => setMenuOpen(true)} />
-        <RewardsScreen onOpenGoalForm={(edit) => setGoalForm({ edit, suggestion: null })} />
-      </Pager>
+      <Pager index={screen} onChange={showScreen}>{pages}</Pager>
 
       {/* The + buttons: each only on its own screen */}
       {screen === NOTES_SCREEN && (
@@ -179,85 +185,44 @@ function Jobits() {
 }
 
 // ----- The four screens side by side, moved left/right -----
-// While the finger drags sideways, the screens follow it; on release they
-// slide to the next screen (or back, if the swipe was too short).
-const SWIPE_MIN_DISTANCE = 50; // pixels the finger must move to count as a swipe
-
+// PagerView is Android's own swipeable-pages component. Because Android
+// handles the swipe itself, it can tell a sideways swipe from a vertical
+// scroll straight away, even when the swipe isn't perfectly straight.
 function Pager({ index, onChange, children }) {
-  const { width } = useWindowDimensions();
-  const count = children.length;
-  const position = useRef(new Animated.Value(-index * width)).current;
+  const pagerRef = useRef(null);
+  // The page the pager is showing (or sliding to) right now
+  const shownPage = useRef(index);
 
-  // The PanResponder below is made once, so it reads the latest values from refs
-  const latest = useRef({ index, width, onChange });
-  latest.current = { index, width, onChange };
-
-  // Where the screens are sliding to (so the same slide isn't started twice)
-  const target = useRef(null);
-
-  function slideTo(i) {
-    const toValue = -i * latest.current.width;
-    target.current = toValue;
-    // useNativeDriver: the phone runs the slide itself, so it stays smooth
-    // even while the app is busy redrawing the screens
-    Animated.timing(position, {
-      toValue,
-      duration: 250,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  }
-
-  // Slide whenever the screen changes (bottom bar). After a swipe the slide
-  // has already started (see below), so don't restart it.
+  // The bottom bar changed the screen: slide there
   useEffect(() => {
-    if (target.current !== -index * width) slideTo(index);
-  }, [index, width]);
-
-  const responder = useRef(PanResponder.create({
-    // Only react to clearly sideways drags, so scrolling up/down still works
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-    onPanResponderGrant: () => {
-      target.current = null; // the finger is in control now
-    },
-    onPanResponderMove: (_, g) => {
-      const { index: i, width: w } = latest.current;
-      // At the first / last screen, resist being pulled further
-      const atEdge = (i === 0 && g.dx > 0) || (i === count - 1 && g.dx < 0);
-      position.setValue(-i * w + (atEdge ? g.dx / 3 : g.dx));
-    },
-    onPanResponderRelease: (_, g) => {
-      const { index: i } = latest.current;
-      // Finger moved left -> the screen to the right, and the other way round
-      let next = i;
-      if (g.dx < -SWIPE_MIN_DISTANCE || g.vx < -0.5) next = i + 1;
-      else if (g.dx > SWIPE_MIN_DISTANCE || g.vx > 0.5) next = i - 1;
-      next = Math.max(0, Math.min(count - 1, next));
-      // Start the slide first, then tell the app (which redraws the screens).
-      // The other way round, the screens freeze mid-swipe during the redraw.
-      slideTo(next);
-      if (next !== i) latest.current.onChange(next);
-    },
-    onPanResponderTerminate: () => slideTo(latest.current.index),
-    // Don't let a scrolling list take over halfway through a sideways swipe
-    onPanResponderTerminationRequest: () => false,
-  })).current;
+    if (index !== shownPage.current) {
+      shownPage.current = index;
+      pagerRef.current?.setPage(index);
+    }
+  }, [index]);
 
   return (
-    <View style={styles.pager} {...responder.panHandlers}>
-      <Animated.View style={[styles.track, { width: width * count, transform: [{ translateX: position }] }]}>
-        {children.map((child, i) => (
-          <ScrollView
-            key={i}
-            style={{ width }}
-            contentContainerStyle={styles.screen}
-            keyboardShouldPersistTaps="handled"
-          >
+    <PagerView
+      ref={pagerRef}
+      style={styles.pager}
+      initialPage={index}
+      offscreenPageLimit={children.length - 1} // keep all screens ready, so swiping never waits
+      keyboardDismissMode="on-drag"            // swiping closes the keyboard
+      onPageSelected={(event) => {
+        // A swipe changed the screen: tell the app
+        const page = event.nativeEvent.position;
+        shownPage.current = page;
+        onChange(page);
+      }}
+    >
+      {children.map((child, i) => (
+        <View key={i} style={styles.page}>
+          <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
             {child}
           </ScrollView>
-        ))}
-      </Animated.View>
-    </View>
+        </View>
+      ))}
+    </PagerView>
   );
 }
 
@@ -302,11 +267,9 @@ const styles = StyleSheet.create({
   },
   pager: {
     flex: 1,
-    overflow: 'hidden',
   },
-  track: {
+  page: {
     flex: 1,
-    flexDirection: 'row',
   },
   screen: {
     padding: 16,

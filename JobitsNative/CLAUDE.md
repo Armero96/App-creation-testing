@@ -24,7 +24,7 @@ The plan is to use both side by side for a while, then retire the PWA: export a 
 - **Android only.**
 - **Libraries:** only Expo's own packages and the ones listed here. Ask before adding anything else.
   - Installed: `expo-sqlite`, `expo-font` (the Press Start 2P pixel font), `expo-notifications`, `expo-file-system` (backup files, and its file picker for Import), `expo-sharing` (Export), `expo-splash-screen`, `expo-system-ui`, `expo-status-bar`, `react-native-safe-area-context`, and **`react-native-svg`** (draws the pixel art: the adventurer and all icons).
-  - **Swiping between screens has no library:** `Pager` in `src/App.js` uses React Native's own `PanResponder` and `Animated`.
+  - **`react-native-pager-view`** (swiping between screens): Android's own swipeable-pages component, used by `Pager` in `src/App.js`. Added on 4 Dec 2026 because a hand-made swipe (`PanResponder`) lost to vertical lists: a slightly diagonal swipe scrolled the list instead of switching screens. Native swiping gets the first say, so it doesn't.
 - **Testing during development:** Expo Go on my phone, connected to `npx expo start` in this folder (add `--tunnel` if the network blocks it). Notifications may not work in Expo Go; test them in the installed app.
 - **Everyday use:** a standalone `.apk` built with **EAS Build**: in `JobitsNative/`, run `npx eas-cli@latest build -p android --profile preview` (settings in `eas.json`; Android package id `com.armero96.jobits` in `app.json`). The first build asks to create the EAS project and links it in `app.json`.
 - **Installing packages:** always `npx expo install <package>` from this folder.
@@ -82,6 +82,8 @@ Two kinds of notification:
 ## Status
 
 **3 Dec 2026:** all steps of the migration plan were written in one go at my request, **not yet tested on the phone**. I'll go through the test checklist and list changes. What was checked on the computer: the app bundles for Android without errors, `expo-doctor` passes, and the five *Example scenarios* (plus side quests, rewards, the goal and backup merge) pass in an automated run of the game logic.
+
+**4 Dec 2026:** test checklist parts 1–8 passed in Expo Go (after fixing Import and swiping). Swiping switched to `react-native-pager-view`, because diagonal swipes scrolled the lists. First APK built; installed-app tests (parts 9–10) in progress.
 
 **Later (don't build yet):**
 - Nothing right now.

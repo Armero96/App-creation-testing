@@ -13,7 +13,6 @@ import {
   weeklyStats,
   weeksOfHistory,
 } from '../../src/db/stats';
-import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 import { formatShort, fromKey } from '../../src/utils/dates';
 import { formatBig, formatDuration, formatMinutes, formatNumber } from '../../src/utils/format';
@@ -44,7 +43,6 @@ export default function StatsScreen() {
   const [exercises, setExercises] = useState([]);
   const [exerciseId, setExerciseId] = useState(null);
   const [history, setHistory] = useState([]);
-  const swipe = useTabSwipe(3); // swipe left/right to change tab
 
   // Reload whenever the tab is shown or a choice changes
   useFocusEffect(
@@ -67,7 +65,7 @@ export default function StatsScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }} {...swipe}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.chips}>
           <Chip label="Overview" selected={view === 'overview'} onPress={() => setView('overview')} />

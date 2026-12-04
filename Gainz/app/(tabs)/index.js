@@ -7,7 +7,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, IconButton, SectionTitle, Tag } from '../../src/components/ui';
 import { createDay, getDaysBetween, STATUS_LABELS } from '../../src/db/days';
 import { applyTemplate, listTemplates } from '../../src/db/templates';
-import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 import {
   addDays,
@@ -48,7 +47,6 @@ export default function PlanScreen() {
     setSelected(todayKey());
   }
 
-  const swipe = useTabSwipe(0); // swiping switches tabs; weeks change with the arrows
 
   async function newDay() {
     const id = await createDay(db, selected);
@@ -71,7 +69,7 @@ export default function PlanScreen() {
   const weekDates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(weekStart, i));
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]} {...swipe}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       {/* Week header: arrows and date range */}
       <View style={styles.weekHeader}>
         <IconButton icon="chevron-back" onPress={() => changeWeek(-1)} />

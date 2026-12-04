@@ -5,14 +5,12 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card } from '../../src/components/ui';
 import { createTemplate, listTemplates } from '../../src/db/templates';
-import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 
 export default function TemplatesScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
   const [templates, setTemplates] = useState([]);
-  const swipe = useTabSwipe(1); // swipe left/right to change tab
 
   useFocusEffect(
     useCallback(() => {
@@ -26,7 +24,7 @@ export default function TemplatesScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }} {...swipe}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.content}>
         {templates.length === 0 ? (
           <Text style={{ color: colors.textSecondary }}>

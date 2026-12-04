@@ -8,7 +8,6 @@ import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-nativ
 import ExerciseFilter, { filterExercises } from '../../src/components/ExerciseFilter';
 import { Tag } from '../../src/components/ui';
 import { KINDS } from '../../src/data/exercises';
-import { useTabSwipe } from '../../src/hooks/useTabSwipe';
 import { useTheme } from '../../src/theme';
 
 export default function ExercisesScreen() {
@@ -20,7 +19,6 @@ export default function ExercisesScreen() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [showHidden, setShowHidden] = useState(false);
-  const swipe = useTabSwipe(2); // swipe left/right to change tab
 
   // useFocusEffect runs each time this tab comes into view, so the list is
   // fresh after creating or editing an exercise on another screen.
@@ -57,7 +55,7 @@ export default function ExercisesScreen() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]} {...swipe}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ExerciseFilter search={search} onSearch={setSearch} category={category} onCategory={setCategory} />
 
       <View style={styles.toolbar}>

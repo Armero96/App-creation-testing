@@ -23,7 +23,7 @@ A **fitness tracker for my Android phone**. I can:
 - **Android only.** No need to test on iPhone or the web.
 - **Units:** metric only (kg, km, minutes/seconds).
 - **Libraries:** only Expo's own packages and the ones listed here. Ask before adding anything else.
-  - Installed: `expo-router` (+ its helpers), `expo-sqlite`, `expo-system-ui`, `@expo/vector-icons` (Ionicons), `@react-native-community/datetimepicker`, `expo-keep-awake`, `expo-notifications`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, and `react-dom` (only to satisfy a dependency; pinned to the same version as `react`).
+  - Installed: `expo-router` (+ its helpers), `expo-sqlite`, `expo-system-ui`, `@expo/vector-icons` (Ionicons) and `expo-font` (which the icons need), `@react-native-community/datetimepicker`, `expo-keep-awake`, `expo-notifications`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, `react-native-tab-view` and `react-native-pager-view` (swipeable tabs, see *Screens*), and `react-dom` (only to satisfy a dependency; pinned to the same version as `react`).
   - **Charts: no library.** Bar charts are drawn with plain views (`src/components/BarChart.js`).
 - **Expo SDK 58.** Expo changes a lot between versions: check the docs for SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`) before using an Expo API.
 - **Testing during development:** Expo Go app on my phone, connected to `npx expo start` on the computer (use `--tunnel` if the network blocks the connection).
@@ -87,7 +87,7 @@ Every exercise has a **kind**, which decides what is recorded for each set:
 
 ## Screens
 
-A **bottom tab bar** with four tabs, plus a few screens that open on top of them. Tabs switch by **tapping or swiping** left/right (instant switch, no slide animation — that would need an extra library). A **Settings gear** is in the top-right corner of every tab.
+A **bottom tab bar** with four tabs, plus a few screens that open on top of them. Tabs switch by **tapping or swiping** left/right; while swiping, the tabs follow the finger. This uses Expo Router's swipeable tabs (`TopTabs` from `expo-router/js-top-tabs`, with its tab bar moved to the bottom), which need `react-native-tab-view` and `react-native-pager-view` (added 4 Dec 2026: the hand-made swipe had no animation, and a slightly diagonal swipe scrolled lists instead of switching tabs). The header with the title and gear is drawn in `app/(tabs)/_layout.js`. A **Settings gear** is in the top-right corner of every tab.
 
 1. **Plan (calendar):** a week view (**arrows** to change week; weeks start on Monday, also in the date picker) showing the training days on each date. Tap a date to see its days or add one. *Today* is highlighted.
 2. **Templates:** list of saved templates; create, edit, delete, or apply one to a date.
